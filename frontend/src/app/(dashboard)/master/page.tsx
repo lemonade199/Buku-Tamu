@@ -483,7 +483,8 @@ export default function MasterDataPage() {
       const matchesSearch =
         !term ||
         u.fullname.toLowerCase().includes(term) ||
-        u.username.toLowerCase().includes(term);
+        u.username.toLowerCase().includes(term) ||
+        (u.email || '').toLowerCase().includes(term);
 
       const roleDisplay = getRoleDisplayName(u.role_code);
       const matchesRole =
@@ -714,8 +715,8 @@ export default function MasterDataPage() {
                   type="text"
                   value={userSearchTerm}
                   onChange={(e) => setUserSearchTerm(e.target.value)}
-                  placeholder="Cari nama / username"
-                  aria-label="Cari nama atau username"
+                  placeholder="Cari nama / username / email"
+                  aria-label="Cari nama, username, atau email"
                   className="w-full bg-white border border-gray-300 rounded-full pl-11 pr-4 py-1.5 text-xs text-gray-800 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#8A001A]/30 focus:border-[#8A001A] shadow-xs font-medium"
                 />
               </div>
@@ -786,6 +787,7 @@ export default function MasterDataPage() {
                   <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600 w-14">Foto</th>
                   <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Nama</th>
                   <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Username</th>
+                  <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Email</th>
                   <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Peran</th>
                   <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">No. HP</th>
                   <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Terakhir login</th>
@@ -796,7 +798,7 @@ export default function MasterDataPage() {
               <tbody className="divide-y divide-gray-300/80 text-xs text-gray-800">
                 {loading && users.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-gray-500 font-medium">
+                    <td colSpan={9} className="py-12 text-center text-gray-500 font-medium">
                       <div className="w-6 h-6 border-2 border-[#8A001A] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                       <span>Memuat data pengguna...</span>
                     </td>
@@ -831,6 +833,10 @@ export default function MasterDataPage() {
 
                         <td className="py-3 px-3 text-gray-800 whitespace-nowrap">
                           {u.username}
+                        </td>
+
+                        <td className="py-3 px-3 text-gray-800 max-w-[220px] truncate" title={u.email || '-'}>
+                          {u.email || '-'}
                         </td>
 
                         <td className="py-3 px-3 whitespace-nowrap">
@@ -895,7 +901,7 @@ export default function MasterDataPage() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-gray-500 font-medium">
+                    <td colSpan={9} className="py-12 text-center text-gray-500 font-medium">
                       Tidak ada data pengguna yang cocok.
                     </td>
                   </tr>
