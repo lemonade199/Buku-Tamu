@@ -253,3 +253,27 @@ def test_email_template_validation(client):
     assert bad.status_code == 400
     unknown = client.put('/api/v1/settings', headers=headers, json={'email_templates': {'apa_ini': {'subject': 'a', 'body': 'b'}}})
     assert unknown.status_code == 400
+
+
+def test_monthly_report_attaches_excel_and_pdf(client, monkeypatch):
+    from backend.app.services import email_service
+
+    sent = {}
+
+    def fake_send(db, subject, to, body, body_html=None, attachments=None):
+        sent.update(subject=subject, to=to, body=body, attachments=attachments)
+        return True, 'ok'
+
+    monkeypatch.setattr(email_service, 'send_system_email', fake_send)
+    db = get_db_session()
+    try:
+        ok, _ = email_service.send_monthly_report_email(db, target_email='pimpinan@contoh.id')
+    finally:
+        db.close()
+
+    assert ok
+    names = [a[0] for a in sent['attachments']]
+    assert any(n.endswith('.xlsx') for n in names) and any(n.endswith('.pdf') for n in names)
+    assert all(len(a[1]) > 0 for a in sent['attachments'])
+    assert 'Kunjungan bulan ini:' in sent['body']
+    assert 'terlampir dalam format Excel dan PDF' in sent['body']

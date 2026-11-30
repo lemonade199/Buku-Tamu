@@ -3,6 +3,8 @@ import ssl
 import socket
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email.mime.base import MIMEBase
+from email import encoders
 from email.utils import formataddr
 from datetime import datetime, timedelta
 from flask import current_app
@@ -108,7 +110,8 @@ def send_system_email(
     subject: str,
     recipient_email: str,
     body_text: str,
-    body_html: str = None
+    body_html: str = None,
+    attachments: list | None = None,
 ) -> tuple[bool, str]:
     """
     Sends an email using settings stored in the database.
@@ -147,14 +150,27 @@ def send_system_email(
         if username and password:
             server.login(username, password)
 
-        msg = MIMEMultipart('alternative')
+        content = MIMEMultipart('alternative')
+        content.attach(MIMEText(body_text, 'plain', 'utf-8'))
+        if body_html:
+            content.attach(MIMEText(body_html, 'html', 'utf-8'))
+
+        # Lampiran (misalnya file Excel/PDF rekap bulanan): (nama_file, isi_bytes, tipe_mime).
+        if attachments:
+            msg = MIMEMultipart('mixed')
+            msg.attach(content)
+            for filename, data, mimetype in attachments:
+                maintype, subtype = mimetype.split('/', 1)
+                part = MIMEBase(maintype, subtype)
+                part.set_payload(data)
+                encoders.encode_base64(part)
+                part.add_header('Content-Disposition', 'attachment', filename=filename)
+                msg.attach(part)
+        else:
+            msg = content
         msg['Subject'] = subject
         msg['From'] = formataddr((sender_name, sender_email))
         msg['To'] = recipient_email
-
-        msg.attach(MIMEText(body_text, 'plain', 'utf-8'))
-        if body_html:
-            msg.attach(MIMEText(body_html, 'html', 'utf-8'))
 
         server.sendmail(sender_email, [recipient_email], msg.as_string())
         return True, "Email berhasil dikirim."
@@ -240,17 +256,37 @@ def send_monthly_report_email(db: Session, target_email: str = None) -> tuple[bo
     # Batas awal bulan dalam UTC, karena waktu kunjungan disimpan dalam UTC.
     month_start_utc = month_start_wib - timedelta(hours=7)
 
+    institution = (setting.institution_name if setting else None) or 'SEAMOLEC'
+    periode = f"{BULAN_ID[now_wib.month - 1]} {now_wib.year}"
+    month_visits = (
+        db.query(Visitor)
+        .filter(Visitor.status == 'APPROVED', Visitor.check_in_at >= month_start_utc)
+        .order_by(Visitor.check_in_at.desc())
+        .all()
+    )
+
     values = {
-        'periode': f"{BULAN_ID[now_wib.month - 1]} {now_wib.year}",
-        'instansi': (setting.institution_name if setting else None) or 'SEAMOLEC',
-        'kunjungan_bulan_ini': db.query(Visitor).filter(
-            Visitor.status == 'APPROVED', Visitor.check_in_at >= month_start_utc
-        ).count(),
+        'periode': periode,
+        'instansi': institution,
+        'kunjungan_bulan_ini': len(month_visits),
         'total_kunjungan': db.query(Visitor).filter(Visitor.status == 'APPROVED').count(),
         'total_kartu': db.query(Pass).count(),
         'kartu_dipakai': db.query(Pass).filter(Pass.status == 'IN_USE').count(),
         'kartu_tersedia': db.query(Pass).filter(Pass.status == 'AVAILABLE').count(),
         'waktu_laporan': now_wib.strftime('%d-%m-%Y %H:%M'),
     }
+    # Lampiran: laporan kunjungan bulan ini, sama dengan hasil Ekspor Excel/PDF di halaman Laporan.
+    from backend.app.utils.export_service import generate_excel, generate_pdf
+    rows = [v.to_dict() for v in month_visits]
+    stamp = f"{now_wib.year}-{now_wib.month:02d}"
+    attachments = [
+        (f"laporan_kunjungan_{stamp}.xlsx", generate_excel(rows, institution_name=institution).getvalue(),
+         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+        (f"laporan_kunjungan_{stamp}.pdf", generate_pdf(rows, institution_name=institution).getvalue(),
+         'application/pdf'),
+    ]
+
     tpl = _templates(setting)['monthly_report']
-    return send_system_email(db, render(tpl['subject'], values), recipient, render(tpl['body'], values))
+    return send_system_email(
+        db, render(tpl['subject'], values), recipient, render(tpl['body'], values), attachments=attachments
+    )

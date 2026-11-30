@@ -60,11 +60,8 @@ TEMPLATE_DEFS = {
             "Berikut ringkasan Sistem Buku Tamu Digital {instansi} untuk periode {periode}:\n\n"
             "- Kunjungan bulan ini: {kunjungan_bulan_ini} tamu\n"
             "- Total kunjungan tercatat: {total_kunjungan} tamu\n"
-            "- Jumlah kartu pass: {total_kartu} kartu\n"
-            "- Kartu sedang dipakai: {kartu_dipakai} kartu\n"
-            "- Kartu tersedia: {kartu_tersedia} kartu\n\n"
-            "Laporan dibuat pada {waktu_laporan} WIB. Laporan lengkap bisa diunduh dalam format Excel atau PDF "
-            "di menu Laporan.\n\n"
+            "- Jumlah kartu pass: {total_kartu} kartu\n\n"
+            "Daftar kunjungan bulan ini terlampir dalam format Excel dan PDF.\n\n"
             "Salam,\n"
             "Sistem Buku Tamu Digital {instansi}"
         ),

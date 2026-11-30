@@ -133,10 +133,6 @@ export default function EmailTemplateEditor() {
       <h3 id="email-template-title" className="text-[#3B0A11] text-lg font-semibold">
         Isi email
       </h3>
-      <p className="mt-1 text-xs text-gray-600 max-w-2xl">
-        Atur judul dan isi email yang dikirim aplikasi. Penanda seperti <code className="font-mono">{'{nama}'}</code> otomatis
-        diganti dengan data asli saat email dikirim.
-      </p>
 
       {loading ? (
         <p className="mt-4 text-xs text-gray-500">Memuat template email...</p>
@@ -211,9 +207,6 @@ export default function EmailTemplateEditor() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-1 text-[11px] text-gray-500">
-                  Klik untuk menyisipkan di posisi kursor. Arahkan kursor ke tombol untuk melihat artinya.
-                </p>
               </div>
 
               <details className="rounded-xl border border-[#E8DCCB] bg-[#FAF7F0] p-4">
