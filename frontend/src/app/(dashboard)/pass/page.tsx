@@ -332,7 +332,7 @@ function MonitoringPassPage() {
               <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Tamu</th>
               <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Instansi</th>
               <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Jam masuk</th>
-              <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Diserahkan oleh</th>
+              <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600">Resepsionis</th>
               <th scope="col" className="py-3 px-3 text-xs font-semibold text-gray-600 text-center">Status</th>
             </tr>
           </thead>
