@@ -35,6 +35,9 @@ function MonitoringPassPage() {
   const [items, setItems] = useState<PassMonitoringItem[]>([]);
   const [counts, setCounts] = useState<PassCounts>({ available: 0, pending: 0, in_use: 0 });
   const [loading, setLoading] = useState(true);
+  // Angka kartu baru ditampilkan setelah data pertama berhasil dimuat, supaya tidak sempat terbaca "0" dan memicu peringatan stok.
+  const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -71,8 +74,11 @@ function MonitoringPassPage() {
         setCounts(res.data.counts);
       }
       setItems(res.data.data || []);
+      setLoaded(true);
+      setLoadFailed(false);
     } catch {
       // Tidak menyuntikkan data palsu agar operator tidak terkecoh
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -144,6 +150,9 @@ function MonitoringPassPage() {
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const paginatedItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
 
+  const stockLow = loaded && counts.available <= (counts.warning_limit ?? 5);
+  const countLabel = (n: number) => (loaded ? n : '–');
+
   if (!authLoading && !hasAccess) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[450px] text-center p-8 bg-white rounded-2xl border border-gray-200 shadow-sm max-w-xl mx-auto mt-12 animate-fadeIn">
@@ -184,7 +193,13 @@ function MonitoringPassPage() {
         </button>
       </div>
 
-      {counts.available <= (counts.warning_limit ?? 5) && (
+      {loadFailed && !loaded && (
+        <div role="alert" className="p-4 rounded-xl border border-red-200 bg-red-50 text-red-800 text-xs md:text-sm">
+          Data kartu pass belum bisa dimuat. Periksa koneksi, lalu klik <span className="font-semibold">Segarkan</span>.
+        </div>
+      )}
+
+      {stockLow && (
         <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 flex items-start space-x-3 shadow-2xs animate-fadeIn">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="text-xs md:text-sm leading-relaxed">
@@ -196,20 +211,20 @@ function MonitoringPassPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-3xl">
         <div
           className={`bg-white rounded-2xl py-4 px-5 border shadow-sm flex items-center ${
-            counts.available <= (counts.warning_limit ?? 5) ? 'border-amber-400 ring-2 ring-amber-300/50' : 'border-gray-200'
+            stockLow ? 'border-amber-400 ring-2 ring-amber-300/50' : 'border-gray-200'
           }`}
         >
           <div className="min-w-0 w-full">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-gray-600 block">Tersedia</span>
-              {counts.available <= (counts.warning_limit ?? 5) && (
+              {stockLow && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
                   Stok Menipis
                 </span>
               )}
             </div>
             <span className="text-3xl sm:text-4xl font-bold text-[#8A001A] mt-1 block tabular-nums">
-              {counts.available}
+              {countLabel(counts.available)}
             </span>
           </div>
         </div>
@@ -220,7 +235,7 @@ function MonitoringPassPage() {
               Menunggu
             </span>
             <span className="text-3xl sm:text-4xl font-bold text-[#8A001A] mt-1 block tabular-nums">
-              {counts.pending}
+              {countLabel(counts.pending)}
             </span>
           </div>
         </div>
@@ -231,7 +246,7 @@ function MonitoringPassPage() {
               Dipakai
             </span>
             <span className="text-3xl sm:text-4xl font-bold text-[#8A001A] mt-1 block tabular-nums">
-              {counts.in_use}
+              {countLabel(counts.in_use)}
             </span>
           </div>
         </div>
