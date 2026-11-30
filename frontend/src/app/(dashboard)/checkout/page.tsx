@@ -179,7 +179,68 @@ export default function CheckoutPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+        {/* Layar HP: tamu tampil sebagai kartu supaya tombol Check-Out selalu terlihat. */}
+        <ul className="md:hidden space-y-3" aria-label="Daftar tamu di lokasi">
+          {loading && activeVisitors.length === 0 ? (
+            <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+              Memuat data pengunjung aktif...
+            </li>
+          ) : filteredVisitors.length > 0 ? (
+            filteredVisitors.map((visitor) => {
+              const passNo = (visitor.no_pass || String(visitor.id_pass)).padStart(2, '0');
+              return (
+                <li key={visitor.id_visitor} className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-4">
+                  <div className="flex items-start gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewPhotoUrl(getVisitorPhotoUrl(visitor.id_visitor))}
+                      aria-label={`Lihat foto ${visitor.fullname}`}
+                      className="relative w-11 h-11 rounded-full bg-gray-400 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A]"
+                    >
+                      <User className="w-5 h-5 text-white absolute" aria-hidden="true" />
+                      <img
+                        src={getVisitorPhotoUrl(visitor.id_visitor)}
+                        alt=""
+                        width={44}
+                        height={44}
+                        className="w-full h-full object-cover relative"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-gray-900 break-words">{visitor.fullname}</p>
+                      <p className="text-xs text-gray-700 break-words">{visitor.institution || '-'}</p>
+                    </div>
+                    <span className="shrink-0 inline-block px-3 py-0.5 bg-[#4A000E] text-white text-xs font-bold rounded-full tabular-nums">
+                      {passNo}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-700 break-words">{visitor.purpose || '-'}</p>
+                  <p className="mt-1 text-[11px] text-gray-500 tabular-nums">Masuk {formatJam(visitor.check_in_at)}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedVisitor(visitor);
+                      setIsModalOpen(true);
+                    }}
+                    className="mt-3 w-full min-h-[44px] bg-[#8A001A] hover:bg-[#700015] active:bg-[#5A0011] text-white text-sm font-bold rounded-full transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#8A001A]"
+                  >
+                    <LogOut className="w-4 h-4" aria-hidden="true" />
+                    <span>Check-Out</span>
+                  </button>
+                </li>
+              );
+            })
+          ) : (
+            <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+              {term ? 'Tidak ada tamu yang cocok dengan pencarian.' : 'Tidak ada pengunjung aktif di lokasi.'}
+            </li>
+          )}
+        </ul>
+
+        <div className="hidden md:block overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
           {/* Lebar kolom tetap supaya header dan isi selalu sejajar, sama dengan tabel di Dashboard. */}
           <table className="w-full min-w-[760px] table-fixed text-left border-collapse">
             <colgroup>

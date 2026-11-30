@@ -722,7 +722,55 @@ export default function SettingsPage() {
                 </button>
               </div>
 
-              <div className="w-full overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+              {/* Layar HP: setiap role tampil sebagai kartu. */}
+              <ul className="md:hidden space-y-3" aria-label="Daftar role">
+                {rolesList.length === 0 ? (
+                  <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">Memuat data role...</li>
+                ) : (
+                  rolesList.map((role) => (
+                    <li key={role.id_role} className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span
+                          className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
+                            role.code === 'ADMIN' ? 'bg-black text-white' : 'bg-[#8A001A] text-white'
+                          }`}
+                        >
+                          {role.display_name || role.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setMembersRole({ id_role: role.id_role, code: role.code, label: role.display_name || role.name })}
+                          aria-label={`Lihat ${role.user_count} pengguna dengan role ${role.display_name || role.name}`}
+                          className="min-h-[44px] px-3 rounded-full text-xs font-semibold text-[#8A001A] underline underline-offset-2 hover:bg-[#FAF2EA] active:bg-[#F3E6D8] cursor-pointer"
+                        >
+                          {role.user_count} pengguna
+                        </button>
+                      </div>
+                      <p className="mt-2 text-xs text-gray-800 break-words">{role.description || '—'}</p>
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditRole(role)}
+                          className="flex-1 min-h-[44px] bg-[#6B7280] hover:bg-[#4B5563] active:bg-[#374151] text-white text-sm font-semibold rounded-full cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        {role.code !== 'ADMIN' && role.code !== 'PETUGAS' && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRole(role)}
+                            className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-sm font-semibold rounded-full cursor-pointer"
+                          >
+                            Hapus
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))
+                )}
+              </ul>
+
+              <div className="hidden md:block w-full overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
                 <table className="w-full text-left text-xs md:text-sm">
                   <thead>
                     <tr className="border-b border-[#E8DCCB] bg-[#FAF7F0]">
@@ -792,7 +840,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="bg-[#3B0207] p-2 rounded-2xl shadow-xl">
-              <div className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-6">
+              <div className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-4 sm:p-6">
                 <div className="mb-4">
                   <span className="text-[#3B0A11] text-lg font-semibold inline-block">
                     Hak akses per role
@@ -814,9 +862,9 @@ export default function SettingsPage() {
                       <table className="w-full text-left text-xs md:text-sm">
                         <thead>
                           <tr className="text-[#3B0207] font-bold">
-                            <th className="pb-2 font-bold min-w-[170px]"><span className="border-b border-[#3B0207] pb-0.5">Fitur</span></th>
+                            <th className="pb-2 font-bold min-w-[108px] sm:min-w-[170px]"><span className="border-b border-[#3B0207] pb-0.5">Fitur</span></th>
                             {displayRoles.map((r) => (
-                              <th key={r.key} className="pb-2 font-bold text-center px-3 min-w-[95px]">
+                              <th key={r.key} className="pb-2 font-bold text-center px-1.5 sm:px-3 min-w-[72px] sm:min-w-[95px]">
                                 <span className="border-b border-[#3B0207] pb-0.5">{r.name}</span>
                               </th>
                             ))}
@@ -829,12 +877,12 @@ export default function SettingsPage() {
                               {displayRoles.map((r) => {
                                 const isGranted = Boolean(item[r.key]);
                                 return (
-                                  <td key={r.key} className="py-2.5 text-center px-3">
+                                  <td key={r.key} className="py-2.5 text-center px-1.5 sm:px-3">
                                     <div className="flex justify-center">
                                       <button
                                         type="button"
                                         onClick={() => handlePermissionClick(index, item.feature, r.name, r.key, isGranted)}
-                                        className="group relative focus:outline-none cursor-pointer"
+                                        className="group relative p-2.5 -m-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A] rounded-full cursor-pointer"
                                         title={`Klik untuk mengubah izin fitur ${item.feature} untuk ${r.name}`}
                                       >
                                         {isGranted ? (

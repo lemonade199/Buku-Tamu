@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { parseServerDate } from '@/lib/datetime';
+import { formatJam, parseServerDate } from '@/lib/datetime';
 import api, { getVisitorPhotoUrl } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { VisitorItem } from '@/types';
@@ -403,7 +403,86 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+      {/* Layar HP: setiap kunjungan tampil sebagai kartu, tanpa perlu menggeser tabel ke samping. */}
+      <ul className="md:hidden space-y-3" aria-label="Daftar kunjungan">
+        {loading ? (
+          <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+            Memuat data laporan...
+          </li>
+        ) : visitors.length > 0 ? (
+          visitors.map((v) => {
+            const checkIn = parseServerDate(v.check_in_at);
+            const dateDisplay = checkIn
+              ? `${String(checkIn.getDate()).padStart(2, '0')}/${String(checkIn.getMonth() + 1).padStart(2, '0')}/${checkIn.getFullYear()}`
+              : '-';
+            const passNo = (v.no_pass || String(v.id_pass)).padStart(2, '0');
+            return (
+              <li key={v.id_visitor} className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-4">
+                <div className="flex items-start gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewPhotoUrl(getVisitorPhotoUrl(v.id_visitor))}
+                    className="relative w-11 h-11 rounded-full overflow-hidden bg-gray-400 flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A]"
+                    aria-label={`Perbesar foto ${v.fullname}`}
+                  >
+                    <User className="w-5 h-5 text-white absolute" aria-hidden="true" />
+                    <img
+                      src={getVisitorPhotoUrl(v.id_visitor)}
+                      alt=""
+                      width={44}
+                      height={44}
+                      className="w-full h-full object-cover relative"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-gray-900 break-words">{v.fullname}</p>
+                    <p className="text-xs text-gray-700 break-words">{v.institution || '-'}</p>
+                  </div>
+                  <span className="shrink-0 inline-block px-3 py-0.5 bg-[#4A000E] text-white text-xs font-bold rounded-full tabular-nums">
+                    {passNo}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-gray-700 break-words">{v.purpose || '-'}</p>
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                  <div>
+                    <dt className="text-gray-500">Tanggal</dt>
+                    <dd className="font-medium text-gray-800 tabular-nums">{dateDisplay}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Masuk – keluar</dt>
+                    <dd className="font-medium text-gray-800 tabular-nums">
+                      {formatJam(v.check_in_at)} – {v.check_out_at ? formatJam(v.check_out_at) : '-'}
+                    </dd>
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <dt className="text-gray-500">Resepsionis</dt>
+                    <dd className="font-medium text-gray-800 break-words">{v.approved_by || '-'}</dd>
+                  </div>
+                </dl>
+                {canEditVisitor && (
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(v)}
+                    className="mt-3 w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-800 text-sm font-semibold rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A]"
+                  >
+                    <Pencil className="w-4 h-4" aria-hidden="true" />
+                    <span>Edit data</span>
+                  </button>
+                )}
+              </li>
+            );
+          })
+        ) : (
+          <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+            Tidak ada data kunjungan yang sesuai dengan filter pencarian.
+          </li>
+        )}
+      </ul>
+
+      <div className="hidden md:block overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
         {/* Lebar kolom tetap supaya header dan isi selalu sejajar, sama dengan tabel di halaman lain. */}
         <table className="w-full min-w-[1080px] table-fixed text-left border-collapse">
           {/* Keperluan mengisi sisa lebar; kolom lain diberi lebar tetap supaya kolom Resepsionis tidak terdorong keluar layar. */}

@@ -408,7 +408,23 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            <div className="overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+            {/* Layar HP: kalimat aktivitas di bawah tanggal dan jam, tanpa tabel yang harus digeser. */}
+            <ul className="md:hidden bg-white rounded-2xl border border-[#E8DCCB] shadow-sm divide-y divide-gray-100" aria-label="Aktivitas terbaru">
+              {recentActivities.length === 0 ? (
+                <li className="px-4 py-8 text-center text-xs text-gray-500">Belum ada aktivitas tercatat.</li>
+              ) : (
+                recentActivities.map((act) => (
+                  <li key={act.id} className="px-4 py-3">
+                    <p className="text-[11px] text-gray-500 tabular-nums">
+                      {act.date} · {act.time}
+                    </p>
+                    <p className="mt-0.5 text-xs text-gray-900 break-words">{describeActivity(act)}</p>
+                  </li>
+                ))
+              )}
+            </ul>
+
+            <div className="hidden md:block overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
               <table className="w-full min-w-[640px] table-fixed text-left border-collapse">
                 <colgroup>
                   <col className="w-[200px]" />
@@ -599,7 +615,46 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            <div className="overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+            {/* Layar HP: kartu bertumpuk supaya tombol Pengembalian selalu terlihat. */}
+            <ul className="md:hidden space-y-3" aria-label="Tamu penerima kartu pass">
+              {activeVisitors.length === 0 ? (
+                <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+                  Tidak ada tamu yang sedang memegang kartu pass di dalam gedung.
+                </li>
+              ) : (
+                activeVisitors.map((v) => (
+                  <li key={v.id_visitor} className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-11 h-11 rounded-full bg-gray-400 overflow-hidden flex items-center justify-center shrink-0">
+                        {v.capture_id ? (
+                          <img src={getVisitorPhotoUrl(v.id_visitor)} alt={v.fullname} width={44} height={44} className="w-full h-full object-cover" />
+                        ) : (
+                          <User className="w-5 h-5 text-white" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-gray-900 break-words">{v.fullname}</p>
+                        <p className="text-xs text-gray-700 break-words">{v.institution || '-'}</p>
+                      </div>
+                      <span className="shrink-0 inline-block px-3 py-0.5 bg-[#4A000E] text-white text-xs font-bold rounded-full tabular-nums">
+                        {(v.no_pass || String(v.id_pass)).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-gray-700 break-words">{v.purpose || '-'}</p>
+                    <p className="mt-1 text-[11px] text-gray-500 tabular-nums">Masuk {formatJam(v.check_in_at)}</p>
+                    <button
+                      type="button"
+                      onClick={() => handleInitiateCheckout(v)}
+                      className="mt-3 w-full min-h-[44px] bg-[#8A001A] hover:bg-[#700015] active:bg-[#5A0011] text-white text-sm font-bold rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#8A001A]"
+                    >
+                      Pengembalian
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+
+            <div className="hidden md:block overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
               {/* Lebar kolom tetap supaya header dan isi selalu sejajar. */}
               <table className="w-full min-w-[760px] table-fixed text-left border-collapse">
                 <colgroup>

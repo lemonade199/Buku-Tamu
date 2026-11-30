@@ -324,7 +324,53 @@ function MonitoringPassPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+      {/* Layar HP: kartu bertumpuk supaya status dan resepsionis tidak terdorong ke luar layar. */}
+      <ul className="md:hidden space-y-3" aria-label="Kartu yang sedang dipegang tamu">
+        {loading && items.length === 0 ? (
+          <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+            Memuat data monitoring kartu pass...
+          </li>
+        ) : paginatedItems.length > 0 ? (
+          paginatedItems.map((r) => (
+            <li key={r.id_visitor} className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-4">
+              <div className="flex items-start gap-3">
+                <span className="shrink-0 inline-block bg-[#4A000E] text-white font-extrabold text-xs px-3.5 py-0.5 rounded-full min-w-[36px] text-center">
+                  {r.no_pass}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-gray-900 break-words">{r.guest_name}</p>
+                  <p className="text-xs text-gray-700 break-words">{r.institution}</p>
+                </div>
+                <span
+                  className={`shrink-0 inline-block px-3 py-0.5 text-white text-[11px] font-bold rounded-full ${
+                    r.status === 'Menunggu' ? 'bg-[#D97706]' : 'bg-[#6B0014]'
+                  }`}
+                >
+                  {r.status}
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <dt className="text-gray-500">Jam masuk</dt>
+                  <dd className="font-medium text-gray-800 tabular-nums">{checkInLabel(r)}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-gray-500">Resepsionis</dt>
+                  <dd className="font-medium text-gray-800 break-words">{r.handed_over_by}</dd>
+                </div>
+              </dl>
+            </li>
+          ))
+        ) : (
+          <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+            {activeItems.length === 0
+              ? 'Tidak ada kartu yang sedang dipegang tamu.'
+              : 'Tidak ada kartu pass yang cocok dengan filter pencarian.'}
+          </li>
+        )}
+      </ul>
+
+      <div className="hidden md:block overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-gray-400">

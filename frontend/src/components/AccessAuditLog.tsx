@@ -86,7 +86,20 @@ export default function AccessAuditLog() {
           Belum ada perubahan tercatat. Perubahan role dan izin berikutnya akan muncul di sini.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        {/* Layar HP: daftar bertumpuk, tanpa tabel yang harus digeser. */}
+        <ul className="md:hidden divide-y divide-gray-100 text-xs">
+          {entries.map((e) => (
+            <li key={e.id} className="py-3">
+              <p className="text-[11px] text-gray-500 tabular-nums">
+                {formatWaktu(e.created_at)} · <span className="font-semibold text-gray-800">{e.actor}</span>
+              </p>
+              <p className="mt-0.5 font-semibold text-gray-700">{ACTION_LABEL[e.action] || e.action}</p>
+              <p className="mt-0.5 text-gray-900 leading-relaxed break-words">{e.description}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[620px] table-fixed text-left border-collapse text-xs">
             <colgroup>
               <col className="w-[132px]" />
@@ -114,6 +127,7 @@ export default function AccessAuditLog() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   );

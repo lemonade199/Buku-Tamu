@@ -182,7 +182,68 @@ export default function ReceptionGuestIntakePage() {
         />
       </div>
 
-      <div className="overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+      {/* Layar HP: setiap tamu tampil sebagai kartu supaya tombol Serahkan/Tolak tidak tersembunyi di luar layar. */}
+      <ul className="md:hidden space-y-3" aria-label="Daftar tamu menunggu">
+        {loading && visitors.length === 0 ? (
+          <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+            Memuat daftar antrian tamu...
+          </li>
+        ) : filteredVisitors.length === 0 ? (
+          <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+            {searchTerm
+              ? 'Tidak ada tamu yang cocok dengan pencarian.'
+              : 'Tidak ada tamu yang sedang menunggu penerimaan kartu pass.'}
+          </li>
+        ) : (
+          filteredVisitors.map((v) => {
+            const formattedPass = (v.no_pass || String(v.id_pass)).padStart(2, '0');
+            return (
+              <li key={v.id_visitor} className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-11 h-11 rounded-full bg-gray-400 overflow-hidden flex items-center justify-center shrink-0">
+                    {v.capture_id ? (
+                      <img src={getVisitorPhotoUrl(v.id_visitor)} alt={v.fullname} width={44} height={44} className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-5 h-5 text-white" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-gray-900 break-words">{v.fullname}</p>
+                    <p className="text-xs text-gray-700 break-words">{v.institution || '-'}</p>
+                  </div>
+                  <span className="shrink-0 inline-block px-3 py-0.5 bg-[#4A000E] text-white text-xs font-bold rounded-full tabular-nums">
+                    {formattedPass}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-gray-700 break-words">{v.purpose || '-'}</p>
+                <p className="mt-1 text-[11px] text-gray-500 tabular-nums">Masuk {formatJam(v.check_in_at)}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleConfirmApprove(v)}
+                    disabled={approvingId === v.id_visitor}
+                    className="min-h-[44px] px-3 bg-[#8A001A] hover:bg-[#700015] active:bg-[#5A0011] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#8A001A]"
+                  >
+                    {approvingId === v.id_visitor ? 'Menyerahkan...' : 'Serahkan'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRejectingVisitor(v);
+                      setRejectReason('');
+                    }}
+                    className="min-h-[44px] px-3 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 text-sm font-bold rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  >
+                    Tolak
+                  </button>
+                </div>
+              </li>
+            );
+          })
+        )}
+      </ul>
+
+      <div className="hidden md:block overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
         {/* Lebar kolom tetap supaya header dan isi selalu sejajar, sama dengan tabel di Dashboard. */}
         <table className="w-full min-w-[760px] table-fixed text-left border-collapse">
           <colgroup>

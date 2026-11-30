@@ -780,7 +780,100 @@ export default function MasterDataPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+          {/* Layar HP: setiap pengguna tampil sebagai kartu, termasuk tombol aktif, Edit, dan Reset password. */}
+          <ul className="md:hidden space-y-3" aria-label="Daftar pengguna">
+            {loading && users.length === 0 ? (
+              <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+                Memuat data pengguna...
+              </li>
+            ) : filteredUsers.length > 0 ? (
+              filteredUsers.map((u) => {
+                const avatarUrl = u.avatar ? getUserAvatarUrl(u.id_user) : null;
+                return (
+                  <li key={u.id_user} className="bg-white rounded-2xl border border-[#E8DCCB] shadow-sm p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-11 h-11 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden shrink-0 border border-gray-300">
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={u.fullname}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <UserIcon className="w-5 h-5 text-gray-500 fill-gray-500" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-gray-900 break-words">{u.fullname}</p>
+                        <p className="text-xs text-gray-600 break-all">@{u.username}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleUserActive(u)}
+                        aria-label={u.is_active ? `Nonaktifkan ${u.fullname}` : `Aktifkan ${u.fullname}`}
+                        aria-pressed={u.is_active}
+                        className="shrink-0 p-2 -m-2 cursor-pointer"
+                      >
+                        <span
+                          className={`w-9 h-5 rounded-full transition-colors relative inline-flex items-center p-0.5 ${
+                            u.is_active ? 'bg-[#1E5631]' : 'bg-gray-300'
+                          }`}
+                        >
+                          <span className={`w-4 h-4 rounded-full bg-white transition-transform ${u.is_active ? 'translate-x-4' : 'translate-x-0'}`} />
+                        </span>
+                      </button>
+                    </div>
+                    <span
+                      className={`mt-2 inline-block px-3 py-0.5 text-[11px] font-bold rounded-full text-white ${
+                        u.role_code === 'ADMIN' ? 'bg-black' : u.role_code === 'PETUGAS' ? 'bg-[#8A001A]' : 'bg-[#4A000E]'
+                      }`}
+                    >
+                      {getRoleDisplayName(u.role_code)}
+                    </span>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                      <div className="col-span-2 min-w-0">
+                        <dt className="text-gray-500">Email</dt>
+                        <dd className="font-medium text-gray-800 break-all">{u.email || '-'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-gray-500">No. HP</dt>
+                        <dd className="font-medium text-gray-800">{u.telephone || '-'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-gray-500">Terakhir login</dt>
+                        <dd className="font-medium text-gray-800">{formatLastLogin(u.last_login_at)}</dd>
+                      </div>
+                    </dl>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditUserModal(u)}
+                        className="min-h-[44px] bg-[#5B6367] hover:bg-[#484F52] active:bg-[#3A4043] text-white text-sm font-bold rounded-full cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openResetPasswordModal(u)}
+                        className="min-h-[44px] bg-[#8A001A] hover:bg-[#700015] active:bg-[#5A0011] text-white text-sm font-bold rounded-full cursor-pointer"
+                      >
+                        Reset password
+                      </button>
+                    </div>
+                  </li>
+                );
+              })
+            ) : (
+              <li className="bg-white rounded-2xl border border-[#E8DCCB] p-6 text-center text-xs text-gray-500">
+                Tidak ada data pengguna yang cocok.
+              </li>
+            )}
+          </ul>
+
+          <div className="hidden md:block overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-gray-400">
