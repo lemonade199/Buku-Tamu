@@ -183,3 +183,28 @@ def test_admin_respects_permission_matrix(client):
     assert client.put('/api/v1/auth/roles/matrix', json={'matrix': matrix}, headers=admin).status_code == 200
     assert client.get('/api/v1/visitors/pending', headers=admin).status_code == 200
 
+
+
+def test_admin_settings_survive_backend_restart(client):
+    from backend.app.models.entities import Setting
+    from backend.app.services.seed_service import seed_initial_data
+
+    db = get_db_session()
+    try:
+        setting = db.query(Setting).first()
+        setting.sso_enabled = True
+        setting.sso_client_id = '1234-abc.apps.googleusercontent.com'
+        setting.session_timeout_hours = 2
+        setting.notify_app_checkin = False
+        db.commit()
+
+        # Seed dijalankan setiap kali backend menyala; pengaturan admin tidak boleh tertimpa.
+        seed_initial_data(db)
+
+        setting = db.query(Setting).first()
+        assert setting.sso_client_id == '1234-abc.apps.googleusercontent.com'
+        assert setting.session_timeout_hours == 2
+        assert setting.notify_app_checkin is False
+        assert setting.sso_enabled is True
+    finally:
+        db.close()

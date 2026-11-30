@@ -189,7 +189,11 @@ def seed_initial_data(db: Session, is_testing: bool = False):
             notify_email_monthly_report=True,
             notify_email_new_account=True,
             notify_email_reset_password=True,
-            admin_notification_email='tasha@seamolec.org'
+            admin_notification_email='tasha@seamolec.org',
+            jwt_access_token_expiry=300,
+            jwt_refresh_token_expiry=604800,
+            session_timeout_hours=8,
+            sso_issuer='https://accounts.google.com',
         )
         db.add(setting)
     else:
@@ -213,17 +217,16 @@ def seed_initial_data(db: Session, is_testing: bool = False):
             setting.smtp_sender_email = 'buktam@seamolec.org'
         if not setting.admin_notification_email or setting.admin_notification_email == 'admin@seamolec.org':
             setting.admin_notification_email = 'tasha@seamolec.org'
-        setting.notify_app_checkin = True
-        setting.notify_app_backup_fail = True
-        setting.notify_email_monthly_report = True
-        setting.notify_email_new_account = True
-        setting.notify_email_reset_password = True
-        setting.jwt_access_token_expiry = 300
-        setting.jwt_refresh_token_expiry = 604800
-        setting.session_timeout_hours = 8
-        setting.sso_enabled = True
-        setting.sso_issuer = 'https://accounts.google.com'
-        setting.sso_client_id = 'bukutamu-seamolec'
+        # Pengaturan notifikasi, sesi, token, dan SSO milik admin: hanya diisi kalau masih kosong,
+        # supaya tidak tertimpa setiap kali backend dinyalakan ulang.
+        if setting.jwt_access_token_expiry is None:
+            setting.jwt_access_token_expiry = 300
+        if setting.jwt_refresh_token_expiry is None:
+            setting.jwt_refresh_token_expiry = 604800
+        if setting.session_timeout_hours is None:
+            setting.session_timeout_hours = 8
+        if not setting.sso_issuer:
+            setting.sso_issuer = 'https://accounts.google.com'
 
     existing_passes = db.query(Pass).count()
     if existing_passes == 0:

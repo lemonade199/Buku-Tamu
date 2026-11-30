@@ -132,6 +132,19 @@ export default function SettingsPage() {
   const [restoringBackup, setRestoringBackup] = useState(false);
   const [cleaningRetention, setCleaningRetention] = useState(false);
 
+  // Tombol Simpan di Keamanan & SSO hanya aktif kalau ada isian yang berubah sejak terakhir dimuat/disimpan.
+  const [savedSecurity, setSavedSecurity] = useState('');
+  const securitySnapshot = (d: SettingsData) =>
+    JSON.stringify([
+      d.jwt_access_token_expiry,
+      d.jwt_refresh_token_expiry,
+      d.session_timeout_hours,
+      d.sso_enabled,
+      d.sso_issuer,
+      d.sso_client_id,
+      d.sso_client_secret,
+    ]);
+
   const [formData, setFormData] = useState<SettingsData>({
     institution_name: 'SEAMOLEC',
     opening_time: '07.30',
@@ -152,9 +165,9 @@ export default function SettingsPage() {
     jwt_access_token_expiry: 5,
     jwt_refresh_token_expiry: 7,
     session_timeout_hours: 8,
-    sso_enabled: true,
+    sso_enabled: false,
     sso_issuer: 'https://accounts.google.com',
-    sso_client_id: 'bukutamu-seamolec',
+    sso_client_id: '',
     sso_client_secret: '',
     guest_photo_retention_months: 6,
     visit_data_retention_years: 5,
@@ -269,7 +282,7 @@ export default function SettingsPage() {
       const res = await api.get('/settings');
       if (res.data && res.data.data) {
         const d = res.data.data;
-        setFormData({
+        const loaded: SettingsData = {
           institution_name: d.institution_name || 'SEAMOLEC',
           opening_time: (d.opening_time || '07:30').replace(':', '.'),
           closing_time: (d.closing_time || '16:00').replace(':', '.'),
@@ -289,15 +302,17 @@ export default function SettingsPage() {
           jwt_access_token_expiry: d.jwt_access_token_expiry ? Math.round(d.jwt_access_token_expiry / 60) : 5,
           jwt_refresh_token_expiry: d.jwt_refresh_token_expiry ? Math.round(d.jwt_refresh_token_expiry / 86400) : 7,
           session_timeout_hours: d.session_timeout_hours ?? 8,
-          sso_enabled: d.sso_enabled ?? true,
+          sso_enabled: d.sso_enabled ?? false,
           sso_issuer: d.sso_issuer || 'https://accounts.google.com',
-          sso_client_id: d.sso_client_id || 'bukutamu-seamolec',
+          sso_client_id: d.sso_client_id || '',
           sso_client_secret: d.sso_client_secret || '',
           guest_photo_retention_months: d.guest_photo_retention_months ?? 6,
           visit_data_retention_years: d.visit_data_retention_years ?? 5,
           auto_backup_enabled: d.auto_backup_enabled ?? true,
           auto_backup_schedule: d.auto_backup_schedule || 'Setiap hari pukul 23:00',
-        });
+        };
+        setFormData(loaded);
+        setSavedSecurity(securitySnapshot(loaded));
         setSavedNotifEmail(d.admin_notification_email || '');
         if (d.logo_path) {
           const url = resolveServerUrl(`/api/v1/settings/logo/${d.logo_path}`) || '/seamolec-logo.png';
@@ -539,6 +554,7 @@ export default function SettingsPage() {
         jwt_refresh_token_expiry: (formData.jwt_refresh_token_expiry || 7) * 86400,
       });
       setSuccessMessage('Pengaturan berhasil disimpan.');
+      setSavedSecurity(securitySnapshot(formData));
       if (activeTab === 'umum') setIsEditingUmum(false);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('institution-settings-updated', {
@@ -1463,11 +1479,12 @@ export default function SettingsPage() {
                 <div className="flex justify-end mt-8 pt-4">
                   <button
                     type="submit"
-                    disabled={saving}
-                    className="bg-[#8A001A] hover:bg-[#68001a] text-white px-8 py-2.5 rounded-xl font-semibold text-sm shadow-md transition disabled:opacity-50 flex items-center space-x-2"
+                    disabled={saving || securitySnapshot(formData) === savedSecurity}
+                    title={securitySnapshot(formData) === savedSecurity ? 'Belum ada perubahan' : undefined}
+                    className="bg-[#8A001A] hover:bg-[#68001a] text-white px-8 py-2.5 rounded-xl font-semibold text-sm shadow-md transition disabled:opacity-50 disabled:hover:bg-[#8A001A] disabled:cursor-not-allowed flex items-center space-x-2"
                   >
                     <span>✓</span>
-                    <span>Simpan</span>
+                    <span>{saving ? 'Menyimpan...' : 'Simpan'}</span>
                   </button>
                 </div>
               </form>
