@@ -210,3 +210,46 @@ def test_admin_settings_survive_backend_restart(client):
         assert setting.smtp_host == 'smtp.gmail.com'
     finally:
         db.close()
+
+
+def test_email_templates_can_be_edited_and_are_used(client, monkeypatch):
+    from backend.app.services import email_service
+
+    headers = _admin_headers(client)
+    res = client.get('/api/v1/settings', headers=headers)
+    data = res.get_json()['data']
+    assert 'Halo {nama}' in data['email_templates']['reset_password']['body']
+    assert {c['key'] for c in data['email_template_catalog']} == {'new_account', 'reset_password', 'monthly_report'}
+
+    save = client.put('/api/v1/settings', headers=headers, json={'email_templates': {
+        'reset_password': {'subject': 'Sandi baru {nama}', 'body': 'Hai {nama}, sandi: {password}. {tidak_dikenal}'},
+    }})
+    assert save.status_code == 200, save.get_json()
+
+    # Template yang tidak diubah tetap bawaan.
+    saved = save.get_json()['data']['email_templates']
+    assert saved['reset_password']['subject'] == 'Sandi baru {nama}'
+    assert 'Halo {nama}' in saved['new_account']['body']
+
+    sent = {}
+    monkeypatch.setattr(email_service, 'send_system_email',
+                        lambda db, subject, to, body: sent.update(subject=subject, body=body) or (True, 'ok'))
+    db = get_db_session()
+    try:
+        from backend.app.models.entities import Setting
+        db.query(Setting).first().notify_email_reset_password = True
+        db.commit()
+        email_service.send_password_reset_email(db, _user('petugas'), 'Rahasia123')
+    finally:
+        db.close()
+    assert sent['subject'].startswith('Sandi baru ')
+    assert 'sandi: Rahasia123' in sent['body']
+    assert '{tidak_dikenal}' in sent['body']
+
+
+def test_email_template_validation(client):
+    headers = _admin_headers(client)
+    bad = client.put('/api/v1/settings', headers=headers, json={'email_templates': {'reset_password': {'subject': '', 'body': 'x'}}})
+    assert bad.status_code == 400
+    unknown = client.put('/api/v1/settings', headers=headers, json={'email_templates': {'apa_ini': {'subject': 'a', 'body': 'b'}}})
+    assert unknown.status_code == 400

@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import api, { resolveServerUrl } from '@/lib/api';
 import RoleMembersModal, { RoleOption } from '@/components/RoleMembersModal';
 import AccessAuditLog, { ACCESS_AUDIT_REFRESH_EVENT } from '@/components/AccessAuditLog';
+import EmailTemplateEditor from '@/components/EmailTemplateEditor';
 import { CheckCircle2, AlertCircle, AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 
@@ -1146,6 +1147,7 @@ export default function SettingsPage() {
             )}
 
             {activeTab === 'notifikasi' && (
+              <>
               <form onSubmit={handleSubmit} className="flex flex-col h-full justify-between">
                 <div>
                   <div className="mb-4">
@@ -1304,6 +1306,8 @@ export default function SettingsPage() {
                   </button>
                 </div>
               </form>
+              <EmailTemplateEditor />
+              </>
             )}
 
             {activeTab === 'sso' && (

@@ -159,6 +159,15 @@ def update_settings():
             setting.auto_backup_enabled = bool(data['auto_backup_enabled'])
         if 'auto_backup_schedule' in data:
             setting.auto_backup_schedule = data['auto_backup_schedule']
+        if 'email_templates' in data:
+            from backend.app.services.email_templates import validate_templates
+            clean, error = validate_templates(data['email_templates'])
+            if error:
+                db.rollback()
+                return jsonify({'success': False, 'message': error}), 400
+            merged = dict(setting.email_templates or {})
+            merged.update(clean)
+            setting.email_templates = merged
 
         db.flush()
         changed_keys = sorted(k for k in data.keys() if hasattr(setting, k))

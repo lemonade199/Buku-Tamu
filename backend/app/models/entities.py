@@ -181,10 +181,13 @@ class Setting(Base):
     auto_backup_enabled = Column(Boolean, nullable=False, default=False)
     auto_backup_schedule = Column(String(100), nullable=True)
     permissions_matrix = Column(JSON, nullable=True)
+    # Judul dan isi email yang diubah admin; bagian yang kosong memakai template bawaan.
+    email_templates = Column(JSON, nullable=True)
     created_at = Column(DateTime, nullable=False, default=utc_now)
     updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
     def to_dict(self):
+        from backend.app.services.email_templates import effective_templates, template_catalog
         return {
             'id_setting': self.id_setting,
             'institution_name': self.institution_name,
@@ -218,6 +221,8 @@ class Setting(Base):
             'auto_backup_enabled': self.auto_backup_enabled,
             'auto_backup_schedule': self.auto_backup_schedule,
             'permissions_matrix': self.permissions_matrix,
+            'email_templates': effective_templates(self.email_templates),
+            'email_template_catalog': template_catalog(),
         }
 
 class RefreshToken(Base):

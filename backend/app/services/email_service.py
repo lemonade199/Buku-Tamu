@@ -4,7 +4,7 @@ import socket
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.utils import formataddr
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import current_app
 from sqlalchemy.orm import Session
 from backend.app.models.entities import Setting, Visitor, Pass
@@ -168,87 +168,89 @@ def send_system_email(
                 pass
 
 
+def _templates(setting):
+    from backend.app.services.email_templates import effective_templates
+    return effective_templates(setting.email_templates if setting else None)
+
+
+def _role_label(user) -> str:
+    if not user.role:
+        return 'Resepsionis'
+    if user.role.code == 'PETUGAS':
+        return 'Resepsionis'
+    if user.role.code == 'ADMIN':
+        return 'Administrator'
+    return user.role.name
+
+
 def send_new_account_email(db: Session, user, raw_password: str) -> tuple[bool, str]:
-    """
-    Sends account creation details to user if notify_email_new_account is enabled.
-    """
+    """Kirim detail akun baru ke pemiliknya, kalau notifikasi akun baru aktif."""
+    from backend.app.services.email_templates import render
+
     setting = db.query(Setting).first()
     if not setting or not setting.notify_email_new_account:
         return False, "Notifikasi email akun baru dinonaktifkan di pengaturan."
 
-    subject = f"Akun Anda di Sistem Buku Tamu Digital {setting.institution_name} Telah Dibuat"
-    body_text = (
-        f"Halo {user.fullname},\n\n"
-        f"Akun Anda pada Sistem Buku Tamu Digital {setting.institution_name} telah berhasil dibuat oleh Administrator.\n\n"
-        f"Detail Akun Masuk:\n"
-        f"- Username: {user.username}\n"
-        f"- Email: {user.email}\n"
-        f"- Kata Sandi Sementara: {raw_password}\n"
-        f"- Peran (Role): {user.role.name if user.role else 'Petugas'}\n\n"
-        f"Harap segera masuk ke sistem dan perbarui kata sandi Anda demi keamanan akun.\n\n"
-        f"Salam,\n"
-        f"Tim Administrator {setting.institution_name}"
-    )
-
-    ok, msg = send_system_email(db, subject, user.email, body_text)
-    return ok, msg
+    tpl = _templates(setting)['new_account']
+    values = {
+        'nama': user.fullname,
+        'username': user.username,
+        'email': user.email,
+        'password': raw_password,
+        'peran': _role_label(user),
+        'instansi': setting.institution_name,
+    }
+    return send_system_email(db, render(tpl['subject'], values), user.email, render(tpl['body'], values))
 
 
 def send_password_reset_email(db: Session, user, new_password: str) -> tuple[bool, str]:
-    """
-    Sends password reset notification if notify_email_reset_password is enabled.
-    """
+    """Kirim kata sandi baru ke pemilik akun, kalau notifikasi reset password aktif."""
+    from backend.app.services.email_templates import render
+
     setting = db.query(Setting).first()
     if not setting or not setting.notify_email_reset_password:
         return False, "Notifikasi email reset password dinonaktifkan di pengaturan."
 
-    subject = f"Pemberitahuan Pengaturan Ulang Kata Sandi - Buku Tamu Digital {setting.institution_name}"
-    body_text = (
-        f"Halo {user.fullname},\n\n"
-        f"Kata sandi akun Anda pada Sistem Buku Tamu Digital {setting.institution_name} telah diatur ulang oleh Administrator.\n\n"
-        f"Detail Kredensial Baru:\n"
-        f"- Username: {user.username}\n"
-        f"- Kata Sandi Baru: {new_password}\n\n"
-        f"Silakan masuk ke sistem menggunakan kata sandi tersebut. Disarankan untuk segera mengubahnya pada menu profil pengguna.\n\n"
-        f"Salam,\n"
-        f"Tim Administrator {setting.institution_name}"
-    )
+    tpl = _templates(setting)['reset_password']
+    values = {
+        'nama': user.fullname,
+        'username': user.username,
+        'password': new_password,
+        'instansi': setting.institution_name,
+    }
+    return send_system_email(db, render(tpl['subject'], values), user.email, render(tpl['body'], values))
 
-    ok, msg = send_system_email(db, subject, user.email, body_text)
-    return ok, msg
+
+BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus',
+            'September', 'Oktober', 'November', 'Desember']
 
 
 def send_monthly_report_email(db: Session, target_email: str = None) -> tuple[bool, str]:
-    """
-    Generates and sends monthly visitor recap email if notify_email_monthly_report is enabled.
-    """
+    """Kirim rekap bulanan ke email penerima notifikasi admin."""
+    from backend.app.services.email_templates import render
+    from backend.app.utils.datetime_utils import to_wib, utc_now
+
     setting = db.query(Setting).first()
     recipient = target_email or (setting.admin_notification_email if setting else None)
     if not recipient:
         return False, "Email admin penerima laporan bulanan belum diisi di pengaturan."
 
-    now = datetime.now()
-    month_name = now.strftime('%B %Y')
+    now_wib = to_wib(utc_now())
+    month_start_wib = now_wib.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    # Batas awal bulan dalam UTC, karena waktu kunjungan disimpan dalam UTC.
+    month_start_utc = month_start_wib - timedelta(hours=7)
 
-    total_visitors = db.query(Visitor).count()
-    total_passes = db.query(Pass).count()
-    active_passes = db.query(Pass).filter(Pass.status == 'IN_USE').count()
-    available_passes = db.query(Pass).filter(Pass.status == 'AVAILABLE').count()
-
-    subject = f"[Laporan Bulanan] Rekapitulasi Buku Tamu Digital - {month_name}"
-    body_text = (
-        f"Yth. Administrator Sistem,\n\n"
-        f"Berikut adalah ringkasan laporan operasional Sistem Buku Tamu Digital ({setting.institution_name if setting else 'SEAMOLEC'}) untuk periode {month_name}:\n\n"
-        f"Ringkasan Statistik:\n"
-        f"- Total Kunjungan Terdaftar: {total_visitors} pengunjung\n"
-        f"- Total Kartu Pass Terpasang: {total_passes} kartu\n"
-        f"- Kartu Pass Aktif Digunakan: {active_passes} kartu\n"
-        f"- Kartu Pass Tersedia di Rak: {available_passes} kartu\n\n"
-        f"Waktu Laporan Dibuat: {now.strftime('%d-%m-%Y %H:%M:%S')} WIB\n\n"
-        f"Laporan lengkap dapat diunduh dan diekspor dalam format Excel/PDF melalui menu 'Laporan & Ekspor' pada portal aplikasi.\n\n"
-        f"Salam Hormat,\n"
-        f"Sistem Buku Tamu Digital"
-    )
-
-    ok, msg = send_system_email(db, subject, recipient, body_text)
-    return ok, msg
+    values = {
+        'periode': f"{BULAN_ID[now_wib.month - 1]} {now_wib.year}",
+        'instansi': (setting.institution_name if setting else None) or 'SEAMOLEC',
+        'kunjungan_bulan_ini': db.query(Visitor).filter(
+            Visitor.status == 'APPROVED', Visitor.check_in_at >= month_start_utc
+        ).count(),
+        'total_kunjungan': db.query(Visitor).filter(Visitor.status == 'APPROVED').count(),
+        'total_kartu': db.query(Pass).count(),
+        'kartu_dipakai': db.query(Pass).filter(Pass.status == 'IN_USE').count(),
+        'kartu_tersedia': db.query(Pass).filter(Pass.status == 'AVAILABLE').count(),
+        'waktu_laporan': now_wib.strftime('%d-%m-%Y %H:%M'),
+    }
+    tpl = _templates(setting)['monthly_report']
+    return send_system_email(db, render(tpl['subject'], values), recipient, render(tpl['body'], values))

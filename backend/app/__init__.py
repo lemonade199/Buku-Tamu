@@ -78,6 +78,15 @@ def create_app(config_name=None, db_url=None):
     engine, _ = init_db(db_url)
     Base.metadata.create_all(bind=engine)
 
+    if engine.url.drivername.startswith('sqlite'):
+        # Database SQLite lama (dipakai test dan pengembangan) belum punya kolom baru di tabel settings.
+        from sqlalchemy import inspect as sa_inspect, text
+        existing = {c['name'] for c in sa_inspect(engine).get_columns('settings')}
+        if 'email_templates' not in existing:
+            with engine.connect() as conn:
+                conn.execute(text("ALTER TABLE settings ADD COLUMN email_templates JSON"))
+                conn.commit()
+
     if not engine.url.drivername.startswith('sqlite'):
         from sqlalchemy import text
         with engine.connect() as conn:
@@ -96,6 +105,7 @@ def create_app(config_name=None, db_url=None):
                 ALTER TABLE settings ADD COLUMN IF NOT EXISTS permissions_matrix JSON;
                 ALTER TABLE settings ADD COLUMN IF NOT EXISTS smtp_password VARCHAR(255);
                 ALTER TABLE settings ADD COLUMN IF NOT EXISTS smtp_status VARCHAR(50) DEFAULT 'DISCONNECTED';
+                ALTER TABLE settings ADD COLUMN IF NOT EXISTS email_templates JSON;
             """))
             conn.commit()
 
