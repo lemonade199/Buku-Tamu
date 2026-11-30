@@ -191,7 +191,7 @@ function LoginForm() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="login-username" className="block text-xs font-semibold text-gray-800 mb-1.5">
-                Username atau Email
+                Username 
               </label>
               <div className="relative">
                 <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
