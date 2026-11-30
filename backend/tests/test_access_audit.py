@@ -196,6 +196,7 @@ def test_admin_settings_survive_backend_restart(client):
         setting.sso_client_id = '1234-abc.apps.googleusercontent.com'
         setting.session_timeout_hours = 2
         setting.notify_app_checkin = False
+        setting.smtp_host = 'smtp.gmail.com'
         db.commit()
 
         # Seed dijalankan setiap kali backend menyala; pengaturan admin tidak boleh tertimpa.
@@ -206,5 +207,6 @@ def test_admin_settings_survive_backend_restart(client):
         assert setting.session_timeout_hours == 2
         assert setting.notify_app_checkin is False
         assert setting.sso_enabled is True
+        assert setting.smtp_host == 'smtp.gmail.com'
     finally:
         db.close()

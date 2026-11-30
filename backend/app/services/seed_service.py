@@ -203,7 +203,8 @@ def seed_initial_data(db: Session, is_testing: bool = False):
             setting.opening_time = time(7, 30)
         if not setting.closing_time:
             setting.closing_time = time(16, 0)
-        if not setting.smtp_host or setting.smtp_host == 'smtp.gmail.com':
+        # Host SMTP pilihan admin (misalnya smtp.gmail.com) tidak boleh ditimpa saat backend dinyalakan ulang.
+        if not setting.smtp_host:
             setting.smtp_host = 'email-smtp.ap-southeast-1.amazonaws.com'
         if not setting.smtp_port:
             setting.smtp_port = 587
