@@ -1,11 +1,11 @@
-from typing import Optional
-from pydantic import BaseModel, Field
+from typing import Optional, Annotated
+from pydantic import BaseModel, Field, StringConstraints
 
 class CheckinRequest(BaseModel):
-    fullname: str = Field(..., min_length=2, max_length=150, description="Nama lengkap pengunjung")
-    institution: Optional[str] = Field(None, max_length=150, description="Asal instansi atau perusahaan")
+    fullname: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)] = Field(..., description="Nama lengkap pengunjung")
+    institution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)] = Field(..., description="Asal instansi atau perusahaan")
     representing: Optional[str] = Field(None, max_length=150, description="Pihak atau pejabat yang dikunjungi")
-    purpose: Optional[str] = Field(None, max_length=1000, description="Tujuan atau keperluan kunjungan")
+    purpose: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)] = Field(..., description="Tujuan atau keperluan kunjungan")
     id_pass: Optional[int] = Field(None, description="ID pass yang dipilih")
     no_pass: Optional[str] = Field(None, description="Nomor pass yang dipilih (misal: 01)")
     photo_base64: str = Field(..., min_length=100, description="Data foto wajib format base64 dari kamera")

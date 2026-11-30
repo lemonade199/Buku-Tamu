@@ -309,6 +309,7 @@ def test_edit_in_use_pass_in_master_auto_checkouts_visitor(client):
     reg = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Edit Master Pass',
         'institution': 'PT Master',
+        'purpose': 'Uji Edit Pass',
         'id_pass': 7,
         'photo_base64': photo_b64
     })

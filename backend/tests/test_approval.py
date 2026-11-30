@@ -30,6 +30,7 @@ def test_registration_creates_pending_status(client):
     reg_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Fajar Nugraha',
         'institution': 'SMK 1 Depok',
+        'purpose': 'Kunjungan',
         'no_pass': '03',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -44,6 +45,8 @@ def test_registration_creates_pending_status(client):
 
     duplicate_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Lain',
+        'institution': 'Instansi Lain',
+        'purpose': 'Kunjungan',
         'no_pass': '03',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -57,6 +60,7 @@ def test_receptionist_approval_workflow(client):
     reg_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Dewi Sartika',
         'institution': 'Dinas Pendidikan',
+        'purpose': 'Koordinasi',
         'no_pass': '04',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -95,6 +99,7 @@ def test_receptionist_rejection_workflow(client):
     reg_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Doni Prasetyo',
         'institution': 'Vendor Luar',
+        'purpose': 'Penawaran',
         'no_pass': '05',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -162,6 +167,7 @@ def test_custom_role_with_permissions_can_approve_and_export(client):
     reg_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Custom Role',
         'institution': 'Instansi Penguji',
+        'purpose': 'Uji Approval',
         'no_pass': '06',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -246,6 +252,7 @@ def test_custom_role_rejection_and_pass_actions(client):
     reg1 = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Tolak Custom Role',
         'institution': 'PT Penguji Tolak',
+        'purpose': 'Uji Penolakan',
         'no_pass': '07',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -265,6 +272,7 @@ def test_custom_role_rejection_and_pass_actions(client):
     reg2 = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Pass Approve',
         'institution': 'PT Pass Approve',
+        'purpose': 'Uji Pass Approve',
         'no_pass': '08',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -283,6 +291,7 @@ def test_custom_role_rejection_and_pass_actions(client):
     reg3 = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Pass Reject',
         'institution': 'PT Pass Reject',
+        'purpose': 'Uji Pass Reject',
         'no_pass': '09',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -435,6 +444,7 @@ def test_report_date_filter_edge_cases(client):
     reg = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Filter Resepsionis',
         'institution': 'PT Sinkron',
+        'purpose': 'Uji Filter',
         'no_pass': '11',
         'photo_base64': SAMPLE_PHOTO
     })

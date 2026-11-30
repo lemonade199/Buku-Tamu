@@ -54,6 +54,14 @@ class CheckinService:
         if not fullname:
             raise ValueError("Nama lengkap pengunjung wajib diisi.")
 
+        institution_val = (data.get('institution') or '').strip()
+        if not institution_val:
+            raise ValueError("Instansi wajib diisi.")
+
+        purpose_val = (data.get('purpose') or '').strip()
+        if not purpose_val:
+            raise ValueError("Keperluan kunjungan wajib diisi.")
+
         # Validasi anti-duplikasi nama:
         # 1. Cek apakah ada tamu dengan nama yang sama yang masih aktif berada di dalam gedung (APPROVED & belum check-out)
         active_duplicate = self.db.query(Visitor).filter(
@@ -121,9 +129,7 @@ class CheckinService:
             raise ValueError(f"Gagal memproses foto pengunjung: {str(e)}")
 
         now = utc_now()
-        institution_val = (data.get('institution') or '').strip() or None
         representing_val = (data.get('representing') or '').strip() or None
-        purpose_val = (data.get('purpose') or '').strip() or None
 
         visitor = Visitor(
             id_pass=pass_card.id_pass,

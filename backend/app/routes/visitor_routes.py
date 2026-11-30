@@ -55,7 +55,7 @@ def checkin_visitor():
         return jsonify({
             'success': False,
             'message': 'Validasi formulir check-in gagal.',
-            'errors': e.errors()
+            'errors': e.errors(include_context=False)
         }), 422
 
     identity = get_jwt_identity()

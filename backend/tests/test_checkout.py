@@ -33,6 +33,7 @@ def test_checkout_by_id_success(client):
     checkin_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Siti Rahmawati',
         'institution': 'Kemendikbud',
+        'purpose': 'Konsultasi',
         'no_pass': '01',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -71,6 +72,7 @@ def test_checkout_by_pass_number(client):
     checkin_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Ahmad Fauzi',
         'institution': 'Universitas Indonesia',
+        'purpose': 'Kunjungan',
         'no_pass': '02',
         'photo_base64': SAMPLE_PHOTO
     })
@@ -99,6 +101,7 @@ def test_checkout_triggers_app_notification(client):
     checkin_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Hendra Notifikasi',
         'institution': 'PT Notif Jaya',
+        'purpose': 'Uji Notifikasi',
         'no_pass': '03',
         'photo_base64': SAMPLE_PHOTO
     })

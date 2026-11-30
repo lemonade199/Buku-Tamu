@@ -52,6 +52,7 @@ def test_invalid_image_upload_rejected_on_checkin(client):
     res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Attacker Non-Image',
         'institution': 'Fake Institute',
+        'purpose': 'Security Test',
         'no_pass': '01',
         'photo_base64': fake_b64
     }, headers={'Authorization': f'Bearer {token}'})
@@ -74,6 +75,7 @@ def test_checkin_rate_limiting(client):
         res = client.post('/api/v1/visitors/checkin', json={
             'fullname': f'Tamu {i}',
             'institution': 'Testing Instansi',
+            'purpose': 'Rate Limit Test',
             'no_pass': '01',
             'photo_base64': valid_photo
         })

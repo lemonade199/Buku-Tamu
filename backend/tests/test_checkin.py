@@ -67,6 +67,8 @@ def test_checkin_duplicate_pass_rejection(client):
 
     checkin_data = {
         'fullname': 'Tamu Pertama',
+        'institution': 'Instansi Pertama',
+        'purpose': 'Kunjungan',
         'no_pass': '02',
         'photo_base64': SAMPLE_PHOTO_BASE64
     }
@@ -78,6 +80,8 @@ def test_checkin_duplicate_pass_rejection(client):
     # Second visitor attempts to use the SAME pass '02' while first is active
     checkin_data_2 = {
         'fullname': 'Tamu Kedua',
+        'institution': 'Instansi Kedua',
+        'purpose': 'Kunjungan',
         'no_pass': '02',
         'photo_base64': SAMPLE_PHOTO_BASE64
     }
@@ -96,6 +100,8 @@ def test_checkin_requires_photo(client):
 
     bad_data = {
         'fullname': 'Tamu Tanpa Foto',
+        'institution': 'Instansi Uji',
+        'purpose': 'Uji Validasi',
         'no_pass': '03',
         'photo_base64': ''
     }
@@ -112,6 +118,8 @@ def test_visitor_photo_protection(client):
     # 2. Check-in visitor with photo
     checkin_res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Terlindungi',
+        'institution': 'Instansi Uji',
+        'purpose': 'Uji Foto',
         'no_pass': '04',
         'photo_base64': SAMPLE_PHOTO_BASE64
     })
@@ -153,6 +161,8 @@ def test_public_checkin_skips_pass_still_held_by_visitor(client):
 
     res = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Tamu Kiosk',
+        'institution': 'Instansi Kiosk',
+        'purpose': 'Kunjungan Kiosk',
         'photo_base64': SAMPLE_PHOTO_BASE64,
     })
     assert res.status_code == 201, res.get_json()
@@ -167,6 +177,8 @@ def test_checkin_duplicate_name_blocked(client):
     # 1. First checkin with pass 05
     res1 = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Rudi Hermawan',
+        'institution': 'Instansi Rudi',
+        'purpose': 'Rapat',
         'no_pass': '05',
         'photo_base64': SAMPLE_PHOTO_BASE64
     })
@@ -176,6 +188,8 @@ def test_checkin_duplicate_name_blocked(client):
     # 2. Second checkin with same name while first is PENDING -> must be rejected (400)
     res2 = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'rudi hermawan',
+        'institution': 'Instansi Rudi',
+        'purpose': 'Rapat',
         'no_pass': '06',
         'photo_base64': SAMPLE_PHOTO_BASE64
     })
@@ -189,6 +203,8 @@ def test_checkin_duplicate_name_blocked(client):
     # 4. Attempt checkin while still active inside building -> must be rejected (400)
     res3 = client.post('/api/v1/visitors/checkin', json={
         'fullname': 'Rudi HERMAWAN',
+        'institution': 'Instansi Rudi',
+        'purpose': 'Rapat',
         'no_pass': '06',
         'photo_base64': SAMPLE_PHOTO_BASE64
     })
@@ -218,3 +234,24 @@ def test_startup_repairs_pass_marked_available_while_held(client):
         assert repair_held_pass_status(db) == 0
     finally:
         db.close()
+
+
+def test_checkin_requires_institution_and_purpose(client):
+    # Missing institution -> 422
+    res_no_inst = client.post('/api/v1/visitors/checkin', json={
+        'fullname': 'Tamu Tanpa Instansi',
+        'purpose': 'Konsultasi',
+        'no_pass': '01',
+        'photo_base64': SAMPLE_PHOTO_BASE64
+    })
+    assert res_no_inst.status_code == 422
+
+    # Whitespace-only purpose -> 422
+    res_blank_purpose = client.post('/api/v1/visitors/checkin', json={
+        'fullname': 'Tamu Tanpa Keperluan',
+        'institution': 'PT Uji',
+        'purpose': '   ',
+        'no_pass': '01',
+        'photo_base64': SAMPLE_PHOTO_BASE64
+    })
+    assert res_blank_purpose.status_code == 422
