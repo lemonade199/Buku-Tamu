@@ -255,3 +255,22 @@ def test_checkin_requires_institution_and_purpose(client):
         'photo_base64': SAMPLE_PHOTO_BASE64
     })
     assert res_blank_purpose.status_code == 422
+
+
+def test_top_institutions_ignore_case_and_spacing(client):
+    from backend.app.models.entities import Visitor
+    from backend.app.repositories.visitor_repository import VisitorRepository
+
+    db = get_db_session()
+    try:
+        pass_01 = db.query(Pass).filter(Pass.no_pass == '01').first()
+        for name in ['SMKN 13 BANDUNG', 'SMKn 13 Bandung', 'SMKN 13 Bandung', 'smkn13bandung', 'PT Lain']:
+            db.add(Visitor(id_pass=pass_01.id_pass, fullname='Tamu', institution=name, status='APPROVED', capture_id='x.jpg'))
+        db.commit()
+        top = VisitorRepository(db).get_top_institutions()
+    finally:
+        db.close()
+
+    smkn = [t for t in top if t['name'].replace(' ', '').lower() == 'smkn13bandung']
+    assert len(smkn) == 1
+    assert smkn[0]['count'] >= 4

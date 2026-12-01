@@ -129,16 +129,34 @@ class VisitorRepository:
         return result
 
     def get_top_institutions(self, limit: int = 5) -> list:
-        rows = self.db.query(
-            Visitor.institution,
-            func.count(Visitor.id_visitor).label('total')
-        ).filter(
+        """Instansi dengan kunjungan terbanyak. Penulisan yang hanya beda huruf besar/kecil, spasi, atau tanda baca
+        (misalnya "SMKN 13 BANDUNG", "SMKn 13 Bandung", "smkn13bandung") dihitung sebagai instansi yang sama."""
+        import re
+        from collections import Counter
+
+        rows = self.db.query(Visitor.institution).filter(
             Visitor.status == 'APPROVED',
             Visitor.institution.isnot(None),
             Visitor.institution != ''
-        ).group_by(Visitor.institution).order_by(func.count(Visitor.id_visitor).desc()).limit(limit).all()
+        ).all()
 
-        return [{"name": r[0], "count": r[1]} for r in rows]
+        totals = Counter()
+        spellings: dict[str, Counter] = {}
+        for (raw,) in rows:
+            name = " ".join(raw.split())
+            key = re.sub(r"[^0-9a-z]", "", name.lower())
+            if not key:
+                continue
+            totals[key] += 1
+            spellings.setdefault(key, Counter())[name] += 1
+
+        def display_name(key: str) -> str:
+            # Utamakan penulisan dengan huruf besar-kecil campuran (biasanya yang paling rapi, misalnya "SMKN 13 Bandung"),
+            # lalu yang paling sering dipakai.
+            variants = spellings[key]
+            return max(variants, key=lambda n: (n != n.upper() and n != n.lower(), variants[n], " " in n))
+
+        return [{"name": display_name(k), "count": c} for k, c in totals.most_common(limit)]
 
     def get_recent_activities(self, limit: int = 8) -> list:
         """Aktivitas terbaru dengan data terstruktur (pelaku, tamu, kartu) agar dashboard bisa menyusun kalimat sendiri."""
