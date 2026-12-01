@@ -277,3 +277,28 @@ def test_monthly_report_attaches_excel_and_pdf(client, monkeypatch):
     assert all(len(a[1]) > 0 for a in sent['attachments'])
     assert 'Kunjungan bulan ini:' in sent['body']
     assert 'terlampir dalam format Excel dan PDF' in sent['body']
+
+
+def test_settings_audit_lists_only_changed_sections(client):
+    from backend.app.models.entities import AuditLog
+
+    headers = _admin_headers(client)
+    current = client.get('/api/v1/settings', headers=headers).get_json()['data']
+
+    def settings_logs():
+        db = get_db_session()
+        try:
+            return [a.description for a in db.query(AuditLog).filter(AuditLog.action == 'SETTINGS_UPDATED').all()]
+        finally:
+            db.close()
+
+    # Simpan ulang tanpa perubahan: tidak ada catatan baru.
+    before = len(settings_logs())
+    client.put('/api/v1/settings', headers=headers, json={'smtp_host': current['smtp_host'], 'session_timeout_hours': current['session_timeout_hours']})
+    assert len(settings_logs()) == before
+
+    client.put('/api/v1/settings', headers=headers, json={'smtp_host': 'smtp.gmail.com', 'session_timeout_hours': current['session_timeout_hours'], 'sso_enabled': not current['sso_enabled']})
+    logs = settings_logs()
+    assert len(logs) == before + 1
+    assert logs[-1] == 'Pengaturan SMTP dan keamanan & SSO diperbarui.'
+    assert '_' not in logs[-1]

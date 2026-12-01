@@ -47,6 +47,11 @@ export function describeActivity(act: RecentActivity): string {
       return `${who ?? 'Sistem'} menghapus file cadangan database`;
     case 'DATABASE_RESTORE_PERFORMED':
       return `${who ?? 'Sistem'} memulihkan database dari cadangan`;
+    case 'SETTINGS_UPDATED': {
+      // Catatan lama berisi daftar nama kolom teknis; tampilkan ringkasnya saja.
+      const desc = /_/.test(act.description) ? 'memperbarui pengaturan sistem' : act.description.replace(/^Pengaturan /, 'memperbarui pengaturan ').replace(/ diperbarui\.?$/, '');
+      return `${who ?? 'Admin'} ${desc}`;
+    }
     case 'DATA_RETENTION_CLEANUP_PERFORMED':
       return 'Data kunjungan lama dibersihkan otomatis';
     default:

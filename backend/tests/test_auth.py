@@ -266,7 +266,9 @@ def test_audit_log_records_login_logout_and_settings_update(client):
     headers = {'Authorization': f"Bearer {auth_data['access_token']}"}
 
     # 3. Update settings
-    set_res = client.put('/api/v1/settings', json={'institution_name': 'Instansi Audit'}, headers=headers)
+    # Nilai harus benar-benar berubah supaya tercatat di riwayat.
+    import uuid
+    set_res = client.put('/api/v1/settings', json={'institution_name': f'Instansi Audit {uuid.uuid4().hex[:6]}'}, headers=headers)
     assert set_res.status_code == 200
 
     # 4. Logout

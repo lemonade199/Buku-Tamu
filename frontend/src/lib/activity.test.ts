@@ -38,4 +38,16 @@ describe('describeActivity', () => {
   it('data lama tanpa action tetap tampil', () => {
     expect(describeActivity({ ...base, description: 'Catatan lama' })).toBe('Catatan lama');
   });
+
+  it('perubahan pengaturan ditulis dengan bahasa biasa', () => {
+    expect(
+      describeActivity({ ...base, action: 'SETTINGS_UPDATED', actor: 'Jennie', description: 'Pengaturan SMTP dan keamanan & SSO diperbarui.' })
+    ).toBe('Jennie memperbarui pengaturan SMTP dan keamanan & SSO');
+  });
+
+  it('catatan pengaturan lama yang berisi nama kolom teknis diringkas', () => {
+    expect(
+      describeActivity({ ...base, action: 'SETTINGS_UPDATED', actor: 'Jennie', description: 'Pengaturan sistem diperbarui (smtp_host, sso_client_id).' })
+    ).toBe('Jennie memperbarui pengaturan sistem');
+  });
 });

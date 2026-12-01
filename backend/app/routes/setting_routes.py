@@ -90,6 +90,32 @@ def get_settings():
     finally:
         db.close()
 
+SETTINGS_SECTION_OF = {
+    'institution_name': 'umum', 'opening_time': 'umum', 'closing_time': 'umum', 'pass_warning_limit': 'umum',
+    'smtp_host': 'SMTP', 'smtp_port': 'SMTP', 'smtp_username': 'SMTP', 'smtp_password': 'SMTP',
+    'smtp_encryption': 'SMTP', 'smtp_sender_name': 'SMTP', 'smtp_sender_email': 'SMTP',
+    'notify_app_checkin': 'notifikasi', 'notify_app_backup_fail': 'notifikasi', 'notify_email_monthly_report': 'notifikasi',
+    'notify_email_new_account': 'notifikasi', 'notify_email_reset_password': 'notifikasi',
+    'admin_notification_email': 'notifikasi', 'email_templates': 'isi email',
+    'jwt_access_token_expiry': 'keamanan & SSO', 'jwt_refresh_token_expiry': 'keamanan & SSO',
+    'session_timeout_hours': 'keamanan & SSO', 'sso_enabled': 'keamanan & SSO', 'sso_issuer': 'keamanan & SSO',
+    'sso_client_id': 'keamanan & SSO', 'sso_client_secret': 'keamanan & SSO',
+    'guest_photo_retention_months': 'data & backup', 'visit_data_retention_years': 'data & backup',
+    'auto_backup_enabled': 'data & backup', 'auto_backup_schedule': 'data & backup',
+}
+
+
+def _settings_sections(keys) -> list:
+    """Nama bagian Pengaturan (bahasa biasa) dari kolom yang berubah, tanpa duplikat dan urut sesuai menu."""
+    order = ['umum', 'SMTP', 'notifikasi', 'isi email', 'keamanan & SSO', 'data & backup']
+    found = {SETTINGS_SECTION_OF[k] for k in keys if k in SETTINGS_SECTION_OF}
+    return [sec for sec in order if sec in found]
+
+
+def _join_id(items) -> str:
+    return items[0] if len(items) == 1 else ', '.join(items[:-1]) + ' dan ' + items[-1]
+
+
 @setting_bp.route('', methods=['PUT', 'PATCH'])
 @role_required('ADMIN')
 def update_settings():
@@ -100,6 +126,8 @@ def update_settings():
         if not setting:
             setting = Setting()
             db.add(setting)
+        # Nilai sebelum diubah, untuk mencatat hanya bagian yang benar-benar berubah.
+        before = setting.to_dict() if setting.id_setting else {}
 
         if 'institution_name' in data:
             setting.institution_name = str(data['institution_name']).strip()
@@ -170,17 +198,21 @@ def update_settings():
             setting.email_templates = merged
 
         db.flush()
-        changed_keys = sorted(k for k in data.keys() if hasattr(setting, k))
-        user_id = int(get_jwt_identity()) if get_jwt_identity() is not None else None
-        db.add(AuditLog(
-            id_user=user_id,
-            action='SETTINGS_UPDATED',
-            entity='settings',
-            entity_id=str(setting.id_setting) if setting.id_setting else None,
-            description=f"Pengaturan sistem diperbarui ({', '.join(changed_keys) if changed_keys else 'umum'}).",
-            ip_address=request.remote_addr,
-            user_agent=(request.headers.get('User-Agent') or '')[:500],
-        ))
+        after = setting.to_dict()
+        changed_keys = [k for k in data.keys() if k in after and before.get(k) != after.get(k)]
+        sections = _settings_sections(changed_keys)
+        # Halaman Pengaturan mengirim semua isian sekaligus; catat riwayat hanya kalau ada yang benar-benar berubah.
+        if sections:
+            user_id = int(get_jwt_identity()) if get_jwt_identity() is not None else None
+            db.add(AuditLog(
+                id_user=user_id,
+                action='SETTINGS_UPDATED',
+                entity='settings',
+                entity_id=str(setting.id_setting) if setting.id_setting else None,
+                description=f"Pengaturan {_join_id(sections)} diperbarui.",
+                ip_address=request.remote_addr,
+                user_agent=(request.headers.get('User-Agent') or '')[:500],
+            ))
 
         db.commit()
         db.refresh(setting)
