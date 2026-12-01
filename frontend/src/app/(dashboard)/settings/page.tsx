@@ -23,6 +23,9 @@ interface SettingsData {
   smtp_port?: number;
   smtp_username?: string;
   smtp_password?: string;
+  // Server hanya memberi tahu apakah rahasia sudah tersimpan; isinya tidak pernah dikirim ke browser.
+  smtp_password_set?: boolean;
+  sso_client_secret_set?: boolean;
   smtp_encryption?: string;
   smtp_sender_name?: string;
   smtp_sender_email?: string;
@@ -328,7 +331,10 @@ export default function SettingsPage() {
           sso_enabled: d.sso_enabled ?? false,
           sso_issuer: d.sso_issuer || 'https://accounts.google.com',
           sso_client_id: d.sso_client_id || '',
-          sso_client_secret: d.sso_client_secret || '',
+          sso_client_secret: '',
+          smtp_password: '',
+          smtp_password_set: Boolean(d.smtp_password_set),
+          sso_client_secret_set: Boolean(d.sso_client_secret_set),
           guest_photo_retention_months: d.guest_photo_retention_months ?? 6,
           visit_data_retention_years: d.visit_data_retention_years ?? 5,
           auto_backup_enabled: d.auto_backup_enabled ?? true,
@@ -577,7 +583,16 @@ export default function SettingsPage() {
         jwt_refresh_token_expiry: (formData.jwt_refresh_token_expiry || 7) * 86400,
       });
       setSuccessMessage('Pengaturan berhasil disimpan.');
-      setSavedSecurity(securitySnapshot(formData));
+      // Rahasia yang baru diketik sudah tersimpan di server; kosongkan kolomnya dan tandai "tersimpan".
+      const saved: SettingsData = {
+        ...formData,
+        smtp_password: '',
+        sso_client_secret: '',
+        smtp_password_set: formData.smtp_password_set || Boolean(formData.smtp_password),
+        sso_client_secret_set: formData.sso_client_secret_set || Boolean(formData.sso_client_secret),
+      };
+      setFormData(saved);
+      setSavedSecurity(securitySnapshot(saved));
       if (activeTab === 'umum') setIsEditingUmum(false);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('institution-settings-updated', {
@@ -1166,7 +1181,7 @@ export default function SettingsPage() {
                           type={showSmtpPassword ? 'text' : 'password'}
                           value={formData.smtp_password || ''}
                           onChange={(e) => setFormData({ ...formData, smtp_password: e.target.value })}
-                          placeholder="••••••••••••"
+                          placeholder={formData.smtp_password_set ? 'Sudah tersimpan. Isi hanya untuk mengganti' : 'Masukkan App Password'}
                           className="w-full px-3.5 py-1.5 pr-10 rounded-lg border border-gray-600 text-sm font-medium text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#8A001A] bg-white shadow-inner"
                         />
                         <button
@@ -1521,7 +1536,7 @@ export default function SettingsPage() {
                             type={showSsoSecret ? 'text' : 'password'}
                             value={formData.sso_client_secret || ''}
                             onChange={(e) => setFormData({ ...formData, sso_client_secret: e.target.value })}
-                            placeholder="GOCSPX-••••••••••••"
+                            placeholder={formData.sso_client_secret_set ? 'Sudah tersimpan. Isi hanya untuk mengganti' : 'GOCSPX-...'}
                             className="w-full px-3.5 py-2 pr-10 rounded-lg border border-gray-500 text-sm font-medium text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#8A001A] focus:border-[#8A001A] bg-[#F9FBFA]"
                           />
                           <button

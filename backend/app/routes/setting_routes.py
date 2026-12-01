@@ -143,7 +143,10 @@ def update_settings():
             setting.smtp_port = int(data['smtp_port']) if data['smtp_port'] else None
         if 'smtp_username' in data:
             setting.smtp_username = data['smtp_username']
-        if 'smtp_password' in data:
+        # Rahasia tidak pernah dikirim ke browser, jadi isian kosong berarti "tidak diganti".
+        secrets_changed = []
+        if data.get('smtp_password'):
+            secrets_changed.append('smtp_password')
             setting.smtp_password = data['smtp_password']
         if 'smtp_encryption' in data:
             setting.smtp_encryption = data['smtp_encryption']
@@ -175,7 +178,8 @@ def update_settings():
             setting.sso_issuer = data['sso_issuer']
         if 'sso_client_id' in data:
             setting.sso_client_id = data['sso_client_id']
-        if 'sso_client_secret' in data:
+        if data.get('sso_client_secret'):
+            secrets_changed.append('sso_client_secret')
             setting.sso_client_secret = data['sso_client_secret']
         if 'session_timeout_hours' in data:
             setting.session_timeout_hours = int(data['session_timeout_hours'])
@@ -199,7 +203,7 @@ def update_settings():
 
         db.flush()
         after = setting.to_dict()
-        changed_keys = [k for k in data.keys() if k in after and before.get(k) != after.get(k)]
+        changed_keys = [k for k in data.keys() if k in after and before.get(k) != after.get(k)] + secrets_changed
         sections = _settings_sections(changed_keys)
         # Halaman Pengaturan mengirim semua isian sekaligus; catat riwayat hanya kalau ada yang benar-benar berubah.
         if sections:
@@ -290,7 +294,8 @@ def test_smtp():
         host = data.get('smtp_host') or (setting.smtp_host if setting else None)
         port = data.get('smtp_port') or (setting.smtp_port if setting else 587)
         username = data.get('smtp_username') if 'smtp_username' in data else (setting.smtp_username if setting else None)
-        password = data.get('smtp_password') if 'smtp_password' in data else (setting.smtp_password if setting else None)
+        # Kosong = pakai password yang sudah tersimpan (password tidak pernah dikirim ke browser).
+        password = data.get('smtp_password') or (setting.smtp_password if setting else None)
         encryption = data.get('smtp_encryption') or (setting.smtp_encryption if setting else 'STARTTLS')
         sender_name = data.get('smtp_sender_name') or (setting.smtp_sender_name if setting else 'Buku Tamu Digital')
         sender_email = data.get('smtp_sender_email') or (setting.smtp_sender_email if setting else None)

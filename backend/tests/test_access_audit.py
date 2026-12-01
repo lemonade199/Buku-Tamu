@@ -302,3 +302,24 @@ def test_settings_audit_lists_only_changed_sections(client):
     assert len(logs) == before + 1
     assert logs[-1] == 'Pengaturan SMTP dan keamanan & SSO diperbarui.'
     assert '_' not in logs[-1]
+
+
+def test_settings_api_never_returns_secrets(client):
+    from backend.app.models.entities import Setting
+
+    headers = _admin_headers(client)
+    client.put('/api/v1/settings', headers=headers, json={'smtp_password': 'rahasia-smtp', 'sso_client_secret': 'GOCSPX-rahasia'})
+
+    data = client.get('/api/v1/settings', headers=headers).get_json()['data']
+    assert 'smtp_password' not in data and 'sso_client_secret' not in data
+    assert data['smtp_password_set'] is True and data['sso_client_secret_set'] is True
+
+    # Kolom kosong dari halaman Pengaturan tidak menghapus rahasia yang tersimpan.
+    client.put('/api/v1/settings', headers=headers, json={'smtp_password': '', 'sso_client_secret': ''})
+    db = get_db_session()
+    try:
+        setting = db.query(Setting).first()
+        assert setting.smtp_password == 'rahasia-smtp'
+        assert setting.sso_client_secret == 'GOCSPX-rahasia'
+    finally:
+        db.close()

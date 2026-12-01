@@ -18,7 +18,7 @@ export const guestCheckinSchema = z.object({
   institution: requiredText(150, 'Instansi'),
   purpose: requiredText(1000, 'Keperluan Kunjungan'),
   photo_base64: z
-    .string({ required_error: 'Foto pengunjung wajib diambil sebelum mendaftar.', invalid_type_error: 'Foto pengunjung wajib diambil sebelum mendaftar.' })
+    .string({ error: 'Foto pengunjung wajib diambil sebelum mendaftar.' })
     .min(100, 'Foto pengunjung wajib diambil sebelum mendaftar.'),
 });
 

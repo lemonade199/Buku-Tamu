@@ -186,9 +186,11 @@ class Setting(Base):
     created_at = Column(DateTime, nullable=False, default=utc_now)
     updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
-    def to_dict(self):
+    def to_dict(self, include_secrets: bool = False):
+        """Password SMTP dan Client Secret SSO tidak pernah dikirim ke browser; cukup tanda sudah diisi atau belum.
+        include_secrets=True hanya untuk keperluan internal seperti file cadangan database."""
         from backend.app.services.email_templates import effective_templates, template_catalog
-        return {
+        data = {
             'id_setting': self.id_setting,
             'institution_name': self.institution_name,
             'logo_path': self.logo_path,
@@ -198,7 +200,7 @@ class Setting(Base):
             'smtp_host': self.smtp_host,
             'smtp_port': self.smtp_port,
             'smtp_username': self.smtp_username,
-            'smtp_password': self.smtp_password,
+            'smtp_password_set': bool(self.smtp_password),
             'smtp_encryption': self.smtp_encryption,
             'smtp_sender_name': self.smtp_sender_name,
             'smtp_sender_email': self.smtp_sender_email,
@@ -214,7 +216,7 @@ class Setting(Base):
             'sso_enabled': self.sso_enabled,
             'sso_issuer': self.sso_issuer,
             'sso_client_id': self.sso_client_id,
-            'sso_client_secret': self.sso_client_secret,
+            'sso_client_secret_set': bool(self.sso_client_secret),
             'session_timeout_hours': self.session_timeout_hours,
             'guest_photo_retention_months': self.guest_photo_retention_months,
             'visit_data_retention_years': self.visit_data_retention_years,
@@ -224,6 +226,10 @@ class Setting(Base):
             'email_templates': effective_templates(self.email_templates),
             'email_template_catalog': template_catalog(),
         }
+        if include_secrets:
+            data['smtp_password'] = self.smtp_password
+            data['sso_client_secret'] = self.sso_client_secret
+        return data
 
 class RefreshToken(Base):
     __tablename__ = 'refresh_tokens'

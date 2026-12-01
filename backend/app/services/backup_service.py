@@ -57,7 +57,7 @@ class BackupService:
                     }
                 },
                 'data': {
-                    'settings': [s.to_dict() for s in settings],
+                    'settings': [s.to_dict(include_secrets=True) for s in settings],
                     'roles': [r.to_dict() for r in roles],
                     'users': [u.to_dict() for u in users],
                     'passes': [p.to_dict() for p in passes],
