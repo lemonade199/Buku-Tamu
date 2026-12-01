@@ -7,7 +7,7 @@ import api, { resolveServerUrl } from '@/lib/api';
 import RoleMembersModal, { RoleOption } from '@/components/RoleMembersModal';
 import AccessAuditLog, { ACCESS_AUDIT_REFRESH_EVENT } from '@/components/AccessAuditLog';
 import EmailTemplateEditor from '@/components/EmailTemplateEditor';
-import { CheckCircle2, AlertCircle, AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Eye, EyeOff, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 
 type TabType = 'umum' | 'smtp' | 'notifikasi' | 'role' | 'sso' | 'backup';
@@ -88,6 +88,28 @@ export default function SettingsPage() {
   }, [user, authLoading, router, hasAccess]);
 
   const [activeTab, setActiveTab] = useState<TabType>('umum');
+  // Di HP Pengaturan bertingkat: daftar bagian dulu, lalu satu halaman per bagian dengan tombol kembali.
+  const [mobileDetail, setMobileDetail] = useState(false);
+  useEffect(() => {
+    const onPop = () => setMobileDetail(false);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+  const openTab = (key: TabType) => {
+    setActiveTab(key);
+    if (isPhone()) {
+      setMobileDetail(true);
+      // Tombol kembali HP/browser menutup halaman bagian ini, bukan meninggalkan Pengaturan.
+      window.history.pushState({ settingsSection: key }, '');
+      document.querySelector('main')?.scrollTo({ top: 0 });
+    }
+  };
+  const closeMobileDetail = () => {
+    if (window.history.state?.settingsSection) window.history.back();
+    else setMobileDetail(false);
+    document.querySelector('main')?.scrollTo({ top: 0 });
+  };
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
@@ -669,24 +691,65 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl sm:text-3xl font-bold text-[#3B0A11] tracking-tight">Pengaturan</h1>
+      <div>
+        {mobileDetail && (
+          <button
+            type="button"
+            onClick={closeMobileDetail}
+            className="md:hidden -ml-2 mb-1 inline-flex items-center gap-1 min-h-[44px] px-2 rounded-full text-sm font-semibold text-[#8A001A] hover:bg-[#8A001A]/10 active:bg-[#8A001A]/15 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Pengaturan</span>
+          </button>
+        )}
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#3B0A11] tracking-tight">
+          {mobileDetail ? (
+            <>
+              <span className="md:hidden">{tabs.find((t) => t.key === activeTab)?.label}</span>
+              <span className="hidden md:inline">Pengaturan</span>
+            </>
+          ) : (
+            'Pengaturan'
+          )}
+        </h1>
+      </div>
 
       {successMessage && (
         <div role="status" aria-live="polite" className="fixed z-[60] top-20 inset-x-4 sm:inset-x-auto sm:right-6 sm:w-[420px] shadow-lg p-3.5 bg-green-50 border border-green-200 text-green-800 rounded-xl text-sm flex items-center space-x-2 animate-fadeIn">
           <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
-          <span>{successMessage}</span>
+          <span className="flex-1">{successMessage}</span>
+          <button
+            type="button"
+            onClick={() => setSuccessMessage('')}
+            aria-label="Tutup notifikasi"
+            className="shrink-0 p-1.5 -m-1 rounded-full text-green-700 hover:bg-green-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
       )}
 
       {errorMessage && (
         <div role="status" aria-live="polite" className="fixed z-[60] top-20 inset-x-4 sm:inset-x-auto sm:right-6 sm:w-[420px] shadow-lg p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm flex items-center space-x-2 animate-fadeIn">
           <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-          <span>{errorMessage}</span>
+          <span className="flex-1">{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage('')}
+            aria-label="Tutup notifikasi"
+            className="shrink-0 p-1.5 -m-1 rounded-full text-red-700 hover:bg-red-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row gap-6 items-start">
-        <div className="w-full md:w-56 shrink-0 bg-white border border-[#E8DCCB] rounded-2xl p-2 shadow-sm">
+      <div
+        className={`flex flex-col md:flex-row gap-6 items-start ${
+          mobileDetail ? '' : 'max-md:[&>*:nth-child(n+2)]:hidden'
+        }`}
+      >
+        <div className={`w-full md:w-56 shrink-0 bg-white border border-[#E8DCCB] rounded-2xl p-2 shadow-sm ${mobileDetail ? 'max-md:hidden' : ''}`}>
           <div className="flex flex-col space-y-1">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
@@ -694,15 +757,16 @@ export default function SettingsPage() {
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => openTab(tab.key)}
                   aria-pressed={isActive}
-                  className={`w-full text-left py-2 px-3 text-sm rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A] ${
+                  className={`w-full flex items-center justify-between text-left py-3 md:py-2 px-3 text-sm rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A] ${
                     isActive
-                      ? 'bg-[#8A001A] text-white font-semibold'
+                      ? 'text-gray-800 font-medium max-md:hover:bg-[#FAF2EA] max-md:active:bg-[#F3E6D8] md:bg-[#8A001A] md:text-white md:font-semibold'
                       : 'text-gray-700 font-medium hover:bg-[#FAF2EA] active:bg-[#F3E6D8]'
                   }`}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  <ChevronRight className="md:hidden w-4 h-4 text-gray-400" aria-hidden="true" />
                 </button>
               );
             })}

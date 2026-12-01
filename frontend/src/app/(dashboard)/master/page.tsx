@@ -592,7 +592,49 @@ export default function MasterDataPage() {
           </div>
 
           {/* Tabel dua kolom dengan lebar sedang; isi diratakan tengah supaya seimbang. */}
-          <div className="max-w-3xl overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
+          {/* Layar HP: satu baris per kartu, tombol Edit dan Hapus berdampingan dan tidak terpotong. */}
+          <ul className="md:hidden bg-white rounded-2xl border border-[#E8DCCB] shadow-sm divide-y divide-gray-100" aria-label="Daftar kartu pass">
+            {loading && passes.length === 0 ? (
+              <li className="py-10 text-center text-xs text-gray-500">Memuat data master pass...</li>
+            ) : filteredPasses.length > 0 ? (
+              filteredPasses.map((p) => {
+                const formattedPass = (p.no_pass || String(p.id_pass)).padStart(2, '0');
+                const slotDisplay = p.slot || `Slot ${formattedPass}`;
+                return (
+                  <li key={p.id_pass} className="flex items-center gap-3 px-4 py-3">
+                    <span className="shrink-0 inline-block bg-[#4A000E] text-white font-bold text-xs px-3 py-0.5 rounded-full min-w-[40px] text-center tabular-nums">
+                      {formattedPass}
+                    </span>
+                    <span className="flex-1 min-w-0 text-sm font-medium text-gray-900 truncate" title={slotDisplay}>
+                      {slotDisplay}
+                    </span>
+                    <div className="shrink-0 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(p)}
+                        aria-label={`Edit kartu ${formattedPass}`}
+                        className="min-h-[40px] px-4 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-800 text-xs font-semibold rounded-full cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingPass(p)}
+                        aria-label={`Hapus kartu ${formattedPass}`}
+                        className="min-h-[40px] px-4 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 text-xs font-semibold rounded-full cursor-pointer"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </li>
+                );
+              })
+            ) : (
+              <li className="py-10 text-center text-xs text-gray-500">Tidak ada data kartu pass yang cocok.</li>
+            )}
+          </ul>
+
+          <div className="hidden md:block max-w-3xl overflow-x-auto bg-white rounded-2xl border border-[#E8DCCB] shadow-sm">
             <table className="w-full table-fixed text-center border-collapse">
               <colgroup>
                 <col className="w-1/3" />

@@ -75,7 +75,27 @@ export default function MonthlyVisitsChart() {
         <div className="h-64 rounded-xl bg-[#FAF7F0] animate-pulse motion-reduce:animate-none" aria-hidden="true" />
       ) : (
         <>
-          <div className="h-64" aria-hidden="true">
+          {/* Layar HP: batang mendatar per bulan, semua nama bulan terbaca dan angkanya langsung terlihat. */}
+          <ul className="md:hidden space-y-1.5" aria-hidden="true">
+            {(() => {
+              const max = Math.max(1, ...rows.map((r) => r.count));
+              return rows.map((r) => (
+                <li key={r.month} className="grid grid-cols-[2.5rem_1fr_2rem] items-center gap-2 text-xs">
+                  <span className="text-gray-600">{r.month}</span>
+                  <span className="h-3 rounded-full bg-[#F3ECE2] overflow-hidden">
+                    <span
+                      className="block h-full rounded-full bg-[#8A001A]"
+                      style={{ width: r.count ? `${Math.max(4, (r.count / max) * 100)}%` : '0%' }}
+                    />
+                  </span>
+                  <span className={`text-right tabular-nums ${r.count ? 'font-semibold text-[#3B0A11]' : 'text-gray-400'}`}>
+                    {r.count}
+                  </span>
+                </li>
+              ));
+            })()}
+          </ul>
+          <div className="hidden md:block h-64" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -16 }} barCategoryGap="28%">
                 <CartesianGrid vertical={false} stroke="#EFE7DA" />

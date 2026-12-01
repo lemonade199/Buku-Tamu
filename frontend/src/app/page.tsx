@@ -321,14 +321,15 @@ export default function KioskCheckinPage() {
               className="w-full h-full object-contain"
             />
           </div>
-          <span className={`${wordmarkFont.className} text-2xl sm:text-[28px] leading-none tracking-[0.06em] text-white uppercase truncate`}>
+          <span className={`${wordmarkFont.className} text-xl sm:text-[28px] leading-none tracking-[0.04em] sm:tracking-[0.06em] text-white uppercase truncate`}>
             {institutionName}
           </span>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
+            title={`Jam operasional ${openingTime} - ${closingTime} WIB`}
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold ${
               isOperationalOpen
                 ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                 : 'bg-rose-100 text-rose-900 border border-rose-300'
@@ -338,7 +339,11 @@ export default function KioskCheckinPage() {
               className={`w-2 h-2 rounded-full ${isOperationalOpen ? 'bg-emerald-500' : 'bg-rose-600'}`}
               aria-hidden="true"
             />
-            <span>{isOperationalOpen ? `Buka (${openingTime} - ${closingTime})` : `Tutup (${openingTime} - ${closingTime})`}</span>
+            {/* Di HP cukup "Buka"/"Tutup" supaya nama instansi tidak terpotong; jamnya tampil di layar lebar. */}
+            <span className="sm:hidden">{isOperationalOpen ? 'Buka' : 'Tutup'}</span>
+            <span className="hidden sm:inline">
+              {isOperationalOpen ? `Buka (${openingTime} - ${closingTime})` : `Tutup (${openingTime} - ${closingTime})`}
+            </span>
           </span>
 
           <div className="hidden sm:flex bg-white text-gray-800 rounded-full px-4 py-1.5 items-center text-sm font-medium shadow-sm gap-2 border border-gray-100">
@@ -421,7 +426,15 @@ export default function KioskCheckinPage() {
               {formError && (
                 <div role="alert" className="fixed z-[60] top-20 inset-x-4 sm:inset-x-auto sm:right-6 sm:w-[420px] shadow-lg p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600" aria-hidden="true" />
-                  <span>{formError}</span>
+                  <span className="flex-1">{formError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFormError('')}
+                    aria-label="Tutup pesan"
+                    className="shrink-0 p-1.5 -m-1 rounded-full text-red-700 hover:bg-red-100 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
                 </div>
               )}
 
