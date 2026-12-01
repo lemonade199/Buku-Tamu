@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import { resolveServerUrl } from '@/lib/api';
 import { guestCheckinSchema } from '@/lib/validation/guestForm';
+import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { Lobster, Questrial } from 'next/font/google';
 import { Camera, Clock, RefreshCw, CheckCircle2, AlertCircle, X, Hourglass, CreditCard } from 'lucide-react';
 const wordmarkFont = Questrial({ weight: '400', subsets: ['latin'], display: 'swap' });
@@ -51,6 +52,8 @@ export default function KioskCheckinPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  // Pesan kesalahan mengambang di layar, jadi ditutup sendiri setelah 5 detik.
+  useAutoDismiss(formError, () => setFormError(''));
   const [registrationResult, setRegistrationResult] = useState<RegistrationResult | null>(null);
   const [countdown, setCountdown] = useState(WELCOME_SECONDS);
 
@@ -147,8 +150,12 @@ export default function KioskCheckinPage() {
 
       let mediaStream: MediaStream;
       try {
+        // HP dipegang tegak: minta gambar tegak 3:4 supaya tidak terpotong dan terlihat terlalu dekat.
+        const isPortraitScreen = window.matchMedia('(max-width: 767px) and (orientation: portrait)').matches;
         mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: isPortraitScreen
+            ? { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } }
+            : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
         });
       } catch {
         mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -412,7 +419,7 @@ export default function KioskCheckinPage() {
               )}
 
               {formError && (
-                <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 flex items-center gap-2">
+                <div role="alert" className="fixed z-[60] top-20 inset-x-4 sm:inset-x-auto sm:right-6 sm:w-[420px] shadow-lg p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600" aria-hidden="true" />
                   <span>{formError}</span>
                 </div>
@@ -421,9 +428,9 @@ export default function KioskCheckinPage() {
               <canvas ref={canvasRef} className="hidden" />
 
               <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-5 md:gap-7">
-                {/* Kolom kiri: foto. Bingkai 4:3 tetap supaya tinggi kartu tidak berubah saat kamera dibuka. */}
+                {/* Kolom kiri: foto. Di HP bingkainya tegak (3:4) mengikuti kamera depan HP; di layar lebar 4:3. */}
                 <div className="flex flex-col items-center gap-3">
-                  <div className="relative w-full max-w-[300px] aspect-[4/3] rounded-2xl overflow-hidden bg-[#D9D9D9]">
+                  <div className="relative w-full max-w-[240px] aspect-[3/4] md:max-w-[300px] md:aspect-[4/3] rounded-2xl overflow-hidden bg-[#D9D9D9]">
                     {capturedPhoto ? (
                       <>
                         <img src={capturedPhoto} alt="Foto tamu yang sudah diambil" className="w-full h-full object-cover" />

@@ -132,7 +132,7 @@ export default function CheckoutPage() {
         <div
           role="status"
           aria-live="polite"
-          className={`p-3.5 rounded-xl border text-xs sm:text-sm flex items-center justify-between ${
+          className={`fixed z-[60] top-20 inset-x-4 sm:inset-x-auto sm:right-6 sm:w-[420px] shadow-lg p-3.5 rounded-xl border text-xs sm:text-sm flex items-center justify-between ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-red-50 border-red-200 text-red-800'

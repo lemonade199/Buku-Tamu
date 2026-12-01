@@ -204,14 +204,15 @@ export default function Topbar({ onOpenMenu }: TopbarProps) {
           </button>
 
           {showNotifMenu && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 text-gray-800 z-50 overflow-hidden animate-fadeIn">
-              <div className="bg-[#FAF3F0] p-3.5 border-b border-gray-200 flex items-center justify-between">
-                <div className="flex items-center space-x-2">
+            /* Di HP panel selebar layar tepat di bawah bilah atas supaya tidak terpotong; di layar lebar menempel di lonceng. */
+            <div className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 text-gray-800 z-50 overflow-hidden animate-fadeIn">
+              <div className="bg-[#FAF3F0] p-3.5 border-b border-gray-200 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <span className="font-bold text-xs text-[#8A001A] uppercase tracking-wide">
                     Notifikasi Sistem
                   </span>
                   {unreadCount > 0 && (
-                    <span className="bg-[#8A001A] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="shrink-0 whitespace-nowrap bg-[#8A001A] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                       {unreadCount} baru
                     </span>
                   )}
@@ -221,14 +222,14 @@ export default function Topbar({ onOpenMenu }: TopbarProps) {
                   type="button"
                   onClick={handleMarkAllRead}
                   disabled={unreadCount === 0}
-                  className="text-[11px] text-[#8A001A] flex items-center gap-1 font-semibold px-2 py-1 rounded-full hover:bg-[#8A001A]/10 active:bg-[#8A001A]/15 cursor-pointer disabled:text-gray-400 disabled:hover:bg-transparent disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A]"
+                  className="shrink-0 whitespace-nowrap text-[11px] text-[#8A001A] flex items-center gap-1 font-semibold px-2 py-1 rounded-full hover:bg-[#8A001A]/10 active:bg-[#8A001A]/15 cursor-pointer disabled:text-gray-400 disabled:hover:bg-transparent disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A]"
                 >
                   <Check className="w-3 h-3" aria-hidden="true" />
                   <span>{unreadCount === 0 ? 'Semua sudah dibaca' : 'Tandai semua dibaca'}</span>
                 </button>
               </div>
 
-              <div className="max-h-80 overflow-y-auto divide-y divide-gray-100">
+              <div className="max-h-[65vh] sm:max-h-80 overflow-y-auto overscroll-contain divide-y divide-gray-100">
                 {notifications.length === 0 ? (
                   <div className="py-8 text-center text-xs text-gray-500">
                     Belum ada notifikasi sistem saat ini.

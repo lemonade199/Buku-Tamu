@@ -232,7 +232,7 @@ export default function ReportsPage() {
         <div
           role="status"
           aria-live="polite"
-          className={`p-4 rounded-2xl border text-xs sm:text-sm flex items-center justify-between shadow-xs ${
+          className={`fixed z-[60] top-20 inset-x-4 sm:inset-x-auto sm:right-6 sm:w-[420px] shadow-lg p-4 rounded-2xl border text-xs sm:text-sm flex items-center justify-between shadow-xs ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
               : 'bg-red-50 border-red-300 text-red-800'

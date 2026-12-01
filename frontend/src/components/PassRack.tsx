@@ -124,7 +124,7 @@ export default function PassRack() {
 
       {/* Ringkasan sekaligus filter: satu kontrol, angka jelas, warna titik sama dengan warna kartu di rak. */}
       <div
-        className="inline-flex flex-wrap gap-1 p-1 bg-white border border-gray-200 rounded-2xl shadow-sm"
+        className="grid grid-cols-2 sm:inline-flex sm:flex-wrap gap-1 p-1 bg-white border border-gray-200 rounded-2xl shadow-sm w-full sm:w-auto"
         role="group"
         aria-label="Saring kartu pass berdasarkan status"
       >
@@ -136,7 +136,7 @@ export default function PassRack() {
               type="button"
               onClick={() => setFilter(f.key)}
               aria-pressed={active}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A] ${
+              className={`flex items-center gap-2 min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A001A] ${
                 active ? 'bg-[#3E2723] text-white' : 'text-gray-700 hover:bg-gray-100 active:bg-gray-200'
               }`}
             >
@@ -145,7 +145,7 @@ export default function PassRack() {
               )}
               <span>{f.label}</span>
               <span
-                className={`min-w-[24px] px-1.5 rounded-full text-xs tabular-nums ${
+                className={`ml-auto sm:ml-0 min-w-[24px] px-1.5 rounded-full text-xs text-center tabular-nums ${
                   active ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-700'
                 }`}
               >
